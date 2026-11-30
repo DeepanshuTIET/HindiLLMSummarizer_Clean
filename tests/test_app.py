@@ -37,6 +37,16 @@ def test_video_id_formats():
     assert yt.extract_video_id("https://example.com/watch?v=x") is None
 
 
+def test_youtube_proxy_from_env():
+    from src.utils import youtube_utils as yu
+    with mock.patch.dict(os.environ, {}, clear=True):
+        assert yu.proxy_config() is None
+    with mock.patch.dict(os.environ, {"WEBSHARE_PROXY_USERNAME": "u", "WEBSHARE_PROXY_PASSWORD": "p"}, clear=True):
+        assert isinstance(yu.proxy_config(), yu.WebshareProxyConfig)
+    with mock.patch.dict(os.environ, {"YT_PROXY_URL": "http://u:p@host:1"}, clear=True):
+        assert yu.proxy_config().https_url == "http://u:p@host:1"
+
+
 def test_hindi_extractive_keeps_danda():
     r = run(svc._extractive_summarize(HINDI, "hindi", "short"))
     assert r["summary"].endswith("।") and ". " not in r["summary"]

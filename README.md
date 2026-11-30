@@ -255,6 +255,7 @@ This project is deployed on **Render** (production environment).
 - **Runtime**: Python 3.11.0
 - **Configuration**: See `render.yaml` for deployment settings
 - **Health Check**: Available at `/health` endpoint
+- **YouTube on Render**: YouTube blocks transcript requests from cloud IPs. Buy a Webshare *Residential* proxy and set `WEBSHARE_PROXY_USERNAME` / `WEBSHARE_PROXY_PASSWORD` in the Render dashboard (or `YT_PROXY_URL` for any other residential proxy, e.g. `http://user:pass@host:port`). Locally no proxy is needed.
 
 ### Deployment Configuration Files
 - `render.yaml` - Render deployment configuration

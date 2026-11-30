@@ -14,5 +14,10 @@ services:
         value: max_split_size_mb:128
       - key: TOKENIZERS_PARALLELISM
         value: false
+      # YouTube blocks Render's IPs; set these (Webshare residential proxy) in the dashboard
+      - key: WEBSHARE_PROXY_USERNAME
+        sync: false
+      - key: WEBSHARE_PROXY_PASSWORD
+        sync: false
     healthCheckPath: /health
     autoDeploy: true

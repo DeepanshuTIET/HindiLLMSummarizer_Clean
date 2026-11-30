@@ -3,6 +3,7 @@ YouTube Processing Utilities
 Handles YouTube transcript extraction and summarization
 """
 
+import os
 import re
 from typing import Dict, Any, Literal, Optional
 
@@ -14,6 +15,7 @@ from youtube_transcript_api import (
     RequestBlocked,
 )
 from youtube_transcript_api.formatters import TextFormatter
+from youtube_transcript_api.proxies import GenericProxyConfig, WebshareProxyConfig
 
 from src.core.summarizer import _truncate_words
 
@@ -27,10 +29,20 @@ VIDEO_ID_RE = re.compile(
 )
 
 
+def proxy_config():
+    """YouTube blocks cloud-host IPs (Render, AWS, GCP); route through a residential proxy when configured."""
+    user, password = os.getenv("WEBSHARE_PROXY_USERNAME"), os.getenv("WEBSHARE_PROXY_PASSWORD")
+    if user and password:
+        return WebshareProxyConfig(proxy_username=user, proxy_password=password)
+    url = os.getenv("YT_PROXY_URL")
+    return GenericProxyConfig(http_url=url, https_url=url) if url else None
+
+
 class YouTubeProcessor:
     def __init__(self, summarizer):
         self.summarizer = summarizer
         self.formatter = TextFormatter()
+        self.api = YouTubeTranscriptApi(proxy_config=proxy_config())
 
     def extract_video_id(self, url: str) -> Optional[str]:
         """Extract YouTube video ID from watch / youtu.be / embed / shorts / live URLs"""
@@ -40,7 +52,7 @@ class YouTubeProcessor:
     async def get_transcript(self, video_id: str, language: str = "en") -> str:
         """Fetch transcript: requested language, then same-prefix language, then any."""
         try:
-            transcripts = list(YouTubeTranscriptApi().list(video_id))
+            transcripts = list(self.api.list(video_id))
             if not transcripts:
                 raise ValueError(NO_CAPTIONS)
             transcript = (
