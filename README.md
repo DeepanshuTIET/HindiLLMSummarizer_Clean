@@ -9,6 +9,8 @@ A powerful, modular **NLP/AI web application** for summarizing text content in b
 
 ## 🎥 Demo Videos
 
+https://github.com/user-attachments/assets/bb525a42-ab57-485a-9166-ea2fdd5ebb86
+
 Watch comprehensive demo videos showcasing all features:
 - **[View All Demo Videos](demo/README.md)** - Complete feature walkthroughs in Hindi and English
 
