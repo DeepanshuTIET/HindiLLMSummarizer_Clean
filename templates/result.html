@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ title }} · Summary · MultiLanguage AI Text Summarizer{% endblock %}
+{% block title %}{% if title != 'Summary' %}{{ title }} · {% endif %}Summary · MultiLanguage AI Text Summarizer{% endblock %}
 
 {% block content %}
 <div class="wrap result">
@@ -90,7 +90,7 @@
         $('summary-title').textContent = titleText;
         // A generic fallback title ("Your text") stays small so the सारांश box leads the page
         $('summary-title').classList.toggle('is-fallback', !!data.title_is_fallback);
-        document.title = `${titleText} · Summary · MultiLanguage AI Text Summarizer`;
+        document.title = `${titleText === 'Summary' ? '' : titleText + ' · '}Summary · MultiLanguage AI Text Summarizer`;
         $('summary-content').textContent = summaryText;
 
         $('summary-meta').textContent = META.join(META.length[data.length], META.source[data.source]);
