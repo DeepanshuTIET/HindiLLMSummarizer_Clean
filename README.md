@@ -122,7 +122,7 @@ python main.py
 
 ### Font Support
 - Hindi fonts are located in `fonts/NotoSansDevanagari-Regular.ttf`
-- Automatic fallback to Arial if Hindi font not found
+- Hindi PDF export uses this font with HarfBuzz text shaping (`uharfbuzz`) so matras and conjuncts render correctly
 
 ## 🎨 Theme Customization
 
@@ -197,7 +197,8 @@ All API endpoints return JSON responses with the following structure:
 
 - **Input Validation**: All inputs are validated and sanitized
 - **File Type Validation**: Only allowed file types are processed
-- **Size Limits**: PDF files limited to 15 pages
+- **Size Limits**: PDF uploads up to 10 MB (first 15 pages are summarized), text up to 50,000 characters
+- **URL Fetching**: Private/loopback addresses are rejected
 - **Error Handling**: Secure error messages without exposing internals
 
 ## 🎯 Development
@@ -244,7 +245,6 @@ This project is deployed on **Render** (production environment).
 ### Deployment Configuration Files
 - `render.yaml` - Render deployment configuration
 - `Procfile` - Process definition for Render
-- `start.sh` - Production startup script
 
 ## 📝 License
 

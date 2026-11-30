@@ -3,61 +3,61 @@ FastAPI Backend for MultiLanguage AI Text Summarizer
 Modern, async API with support for Text, URL, PDF, and YouTube summarization
 """
 
-import sys
-import io
 import os
+import re
+import sys
+import traceback
+from pathlib import Path
+from typing import Literal
 
-# Fix Windows console encoding for Unicode support
-if sys.platform == 'win32':
-    # Set UTF-8 encoding for stdout/stderr
-    if hasattr(sys.stdout, 'buffer'):
-        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
-    if hasattr(sys.stderr, 'buffer'):
-        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
-    os.environ['PYTHONIOENCODING'] = 'utf-8'
+# UTF-8 console output (Windows defaults to cp1252 and crashes on Hindi text)
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8", errors="replace")
 
 from fastapi import FastAPI, Request, Form, File, UploadFile, HTTPException
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
-from typing import Literal
-import os
-import tempfile
-import shutil
-from pathlib import Path
+from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
 
-# Import our modules
-from src.core.summarizer import SummarizerService
+from src.core.summarizer import SummarizerService, _temp_path
 from src.utils.pdf_utils import PDFProcessor
 from src.utils.youtube_utils import YouTubeProcessor
 
-# Initialize FastAPI app
 app = FastAPI(
     title="MultiLanguage AI Text Summarizer",
     description="Professional AI-powered text summarization in Hindi and English",
     version="2.0.0"
 )
 
-# Define base directory for robust path handling
-BASE_DIR = Path(__file__).parent.parent.parent
-TEMPLATES_DIR = BASE_DIR / "templates"
-STATIC_DIR = BASE_DIR / "static"
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
-# Ensure directories exist
-TEMPLATES_DIR.mkdir(exist_ok=True)
-STATIC_DIR.mkdir(exist_ok=True)
-
-# Setup templates and static files
-templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-
-# Initialize services
 summarizer_service = SummarizerService()
 pdf_processor = PDFProcessor()
-youtube_processor = YouTubeProcessor()
+youtube_processor = YouTubeProcessor(summarizer_service)
 
-# Pre-load model on startup for better performance
+Language = Literal["hindi", "english"]
+Length = Literal["short", "medium", "long", "auto"]
+MAX_TEXT_CHARS = 50_000
+MAX_PDF_BYTES = 10 * 1024 * 1024
+
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError):
+    """User-input problems (empty text, bad URL, no captions...) -> 400 with the message."""
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(Exception)
+async def unexpected_error_handler(request: Request, exc: Exception):
+    traceback.print_exception(exc)
+    return JSONResponse(status_code=500, content={"detail": "Something went wrong while processing your request."})
+
+
 @app.on_event("startup")
 async def startup_event():
     """Pre-load model on startup to reduce cold start time"""
@@ -70,245 +70,128 @@ async def startup_event():
         print(f"[WARN] Model loading failed: {e}")
         print("[INFO] App will use extractive summarization only")
 
-# Pydantic models for request validation
+
 class SummarizeRequest(BaseModel):
-    text: str
-    language: Literal["hindi", "english"] = "hindi"
-    summary_length: Literal["short", "medium", "long", "auto"] = "auto"
+    text: str = Field(..., max_length=MAX_TEXT_CHARS)
+    language: Language = "hindi"
+    summary_length: Length = "auto"
+
 
 class SummarizeURLRequest(BaseModel):
-    url: str
-    language: Literal["hindi", "english"] = "hindi"
-    summary_length: Literal["short", "medium", "long", "auto"] = "auto"
+    url: str = Field(..., max_length=2048)
+    language: Language = "hindi"
+    summary_length: Length = "auto"
 
-class SummarizePDFRequest(BaseModel):
-    language: Literal["hindi", "english"] = "hindi"
-    summary_length: Literal["short", "medium", "long", "auto"] = "auto"
 
-class SummarizeYouTubeRequest(BaseModel):
-    url: str
-    language: Literal["hindi", "english"] = "hindi"
-    summary_length: Literal["short", "medium", "long", "auto"] = "auto"
+def _clamp_language(language: str) -> str:
+    return language if language in ("hindi", "english") else "hindi"
+
 
 # Web Routes
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     """Language selection page"""
-    return templates.TemplateResponse("index.html", {
-        "request": request,
-        "title": "MultiLanguage AI Text Summarizer"
-    })
+    return templates.TemplateResponse("index.html", {"request": request, "title": "MultiLanguage AI Text Summarizer"})
+
 
 @app.get("/summarizer", response_class=HTMLResponse)
 async def summarizer_dashboard(request: Request, language: str = "hindi"):
     """Main summarizer dashboard"""
     return templates.TemplateResponse("summarizer.html", {
-        "request": request,
-        "language": language,
-        "title": "Summarizer Dashboard"
+        "request": request, "language": _clamp_language(language), "title": "Summarizer Dashboard"
     })
 
+
 @app.get("/result", response_class=HTMLResponse)
-async def result_page(request: Request, summary: str = "", title: str = "Summary", language: str = "hindi"):
-    """Results display page - summary can come from URL params or sessionStorage (for long summaries)"""
+async def result_page(request: Request, title: str = "Summary", language: str = "hindi"):
+    """Results page - the summary itself is read from sessionStorage by the page"""
     return templates.TemplateResponse("result.html", {
-        "request": request,
-        "summary": summary,  # Will be empty if using sessionStorage, populated from sessionStorage in frontend
-        "title": title,
-        "language": language
+        "request": request, "title": title, "language": _clamp_language(language)
     })
+
 
 @app.get("/health")
 async def health_check():
     """Health check endpoint with model status"""
-    model_status = "loaded" if summarizer_service.model_loaded else "loading"
     return {
-        "status": "healthy", 
+        "status": "healthy",
         "message": "MultiLanguage AI Text Summarizer is running!",
-        "model_status": model_status,
+        "model_status": "loaded" if summarizer_service.model_loaded else "loading",
         "cold_start": not summarizer_service.model_loaded
     }
+
 
 # API Endpoints
 @app.post("/api/summarize/text")
 async def summarize_text(request: SummarizeRequest):
-    """Summarize raw text"""
-    try:
-        result = await summarizer_service.summarize_text(
-            text=request.text,
-            language=request.language,
-            summary_length=request.summary_length
-        )
-        return {"success": True, **result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    result = await summarizer_service.summarize_text(request.text, request.language, request.summary_length)
+    return {"success": True, **result}
+
 
 @app.post("/api/summarize/url")
 async def summarize_url(request: SummarizeURLRequest):
-    """Extract and summarize content from URL"""
-    try:
-        result = await summarizer_service.summarize_url(
-            url=request.url,
-            language=request.language,
-            summary_length=request.summary_length
-        )
-        return {"success": True, **result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    result = await summarizer_service.summarize_url(request.url, request.language, request.summary_length)
+    return {"success": True, **result}
+
 
 @app.post("/api/summarize/pdf")
 async def summarize_pdf(
     file: UploadFile = File(...),
-    language: str = Form("hindi"),
-    summary_length: str = Form("auto")
+    language: Language = Form("hindi"),
+    summary_length: Length = Form("auto")
 ):
-    """Upload and summarize PDF file"""
+    if not (file.filename or "").lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are allowed")
+    data = await file.read(MAX_PDF_BYTES + 1)
+    if len(data) > MAX_PDF_BYTES:
+        raise HTTPException(status_code=413, detail="PDF is too large (maximum 10 MB)")
+
+    path = _temp_path(".pdf")
     try:
-        # Validate file type
-        if not file.filename.lower().endswith('.pdf'):
-            raise HTTPException(status_code=400, detail="Only PDF files are allowed")
-        
-        # Save uploaded file temporarily
-        with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as temp_file:
-            shutil.copyfileobj(file.file, temp_file)
-            temp_path = temp_file.name
-        
-        try:
-            # Extract text from PDF
-            text = await pdf_processor.extract_text(temp_path)
-            
-            # Summarize the text
-            result = await summarizer_service.summarize_text(
-                text=text,
-                language=language,
-                summary_length=summary_length
-            )
-            
-            # Add file information
-            result["filename"] = file.filename
-            result["file_type"] = "PDF"
-            
-            return {"success": True, **result}
-            
-        finally:
-            # Clean up temporary file
-            os.unlink(temp_path)
-            
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        with open(path, "wb") as f:
+            f.write(data)
+        text = await pdf_processor.extract_text(path)
+    finally:
+        os.unlink(path)
+    if not text:
+        raise HTTPException(status_code=400, detail="No readable text found in PDF (scanned/image-only PDFs are not supported)")
+
+    result = await summarizer_service.summarize_text(text, language, summary_length)
+    return {"success": True, **result, "filename": file.filename, "file_type": "PDF"}
+
 
 @app.post("/api/summarize/youtube")
-async def summarize_youtube(request: SummarizeYouTubeRequest):
-    """Extract transcript and summarize YouTube video"""
-    try:
-        result = await youtube_processor.summarize_video(
-            url=request.url,
-            language=request.language,
-            summary_length=request.summary_length
-        )
-        return {"success": True, **result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+async def summarize_youtube(request: SummarizeURLRequest):
+    result = await youtube_processor.summarize_video(request.url, request.language, request.summary_length)
+    return {"success": True, **result}
 
-@app.post("/api/export/pdf")
-async def export_pdf(
+
+EXPORTS = {
+    "pdf": ("pdf", "application/pdf", summarizer_service.export_pdf),
+    "word": ("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", summarizer_service.export_word),
+    "markdown": ("md", "text/markdown", summarizer_service.export_markdown),
+}
+
+
+@app.post("/api/export/{kind}")
+async def export_summary(
+    kind: Literal["pdf", "word", "markdown"],
     summary: str = Form(...),
     title: str = Form("Summary"),
-    language: str = Form("hindi")
+    language: Language = Form("hindi")
 ):
-    try:
-        if not summary or not summary.strip():
-            raise HTTPException(status_code=400, detail="Summary cannot be empty")
-        # Allow up to 50,000 characters for export (reasonable limit)
-        if len(summary) > 50000:
-            raise HTTPException(status_code=400, detail="Summary too long to export. Please use Short or Medium summary length.")
-        # Log what we're receiving (avoid printing Hindi text directly to prevent Windows encoding errors)
-        print(f"[API] PDF Export Request - Language: {language}, Summary length: {len(summary)} chars")
-        try:
-            # Try to show first chars safely
-            preview = summary[:100].encode('utf-8', errors='ignore').decode('utf-8', errors='ignore')
-            print(f"[API] Summary preview: {len(preview)} chars")
-        except:
-            print("[API] Summary received (content may contain Unicode)")
-        
-        pdf_path = await summarizer_service.export_pdf(
-            summary=summary,
-            title=title,
-            language=language
-        )
-        print(f"[API] PDF generated at: {pdf_path}")
-        if not os.path.exists(pdf_path):
-            raise HTTPException(status_code=500, detail="Failed to generate PDF file")
-        return FileResponse(
-            pdf_path,
-            media_type="application/pdf",
-            filename=f"{title.replace(' ', '_')}.pdf"
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        # Safe error handling for Windows console and HTTP response
-        try:
-            err_str = str(e).encode('ascii', errors='replace').decode('ascii')
-            print(f"PDF export error: {err_str}")
-            # For HTTP response, use safe error message
-            safe_detail = err_str[:200]  # Limit length
-            raise HTTPException(status_code=500, detail=f"Failed to export PDF: {safe_detail}")
-        except:
-            # If even that fails, use generic message
-            print("PDF export error: Unknown error (encoding issue)")
-            raise HTTPException(status_code=500, detail="Failed to export PDF: Encoding or font issue")
+    """Export summary as PDF, Word or Markdown; temp file is deleted after sending."""
+    if not summary.strip():
+        raise HTTPException(status_code=400, detail="Summary cannot be empty")
+    if len(summary) > MAX_TEXT_CHARS:
+        raise HTTPException(status_code=400, detail="Summary too long to export. Please use Short or Medium summary length.")
 
-# Repeat for Word/Markdown, same logic for length max/checks on summary
-@app.post("/api/export/word")
-async def export_word(
-    summary: str = Form(...),
-    title: str = Form("Summary"),
-    language: str = Form("hindi")
-):
-    try:
-        if not summary or not summary.strip():
-            raise HTTPException(status_code=400, detail="Summary cannot be empty")
-        # Allow up to 50,000 characters for export (reasonable limit)
-        if len(summary) > 50000:
-            raise HTTPException(status_code=400, detail="Summary too long to export. Please use Short or Medium summary length.")
-        doc_path = await summarizer_service.export_word(
-            summary=summary,
-            title=title,
-            language=language
-        )
-        return FileResponse(
-            doc_path,
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            filename=f"{title.replace(' ', '_')}.docx"
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    ext, media_type, export = EXPORTS[kind]
+    path = await export(summary=summary, title=title, language=language)
+    filename = re.sub(r'[\\/:*?"<>|\s]+', "_", title).strip("_") or "Summary"
+    return FileResponse(path, media_type=media_type, filename=f"{filename}.{ext}",
+                        background=BackgroundTask(os.unlink, path))
 
-@app.post("/api/export/markdown")
-async def export_markdown(
-    summary: str = Form(...),
-    title: str = Form("Summary"),
-    language: str = Form("hindi")
-):
-    try:
-        if not summary or not summary.strip():
-            raise HTTPException(status_code=400, detail="Summary cannot be empty")
-        # Allow up to 50,000 characters for export (reasonable limit)
-        if len(summary) > 50000:
-            raise HTTPException(status_code=400, detail="Summary too long to export. Please use Short or Medium summary length.")
-        md_path = await summarizer_service.export_markdown(
-            summary=summary,
-            title=title,
-            language=language
-        )
-        return FileResponse(
-            md_path,
-            media_type="text/markdown",
-            filename=f"{title.replace(' ', '_')}.md"
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn

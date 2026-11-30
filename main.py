@@ -4,20 +4,12 @@ MultiLanguage AI Text Summarizer
 Main entry point for the application
 """
 
-import sys
 import os
-from pathlib import Path
 
-# Add src to Python path
-src_path = Path(__file__).parent / "src"
-sys.path.insert(0, str(src_path))
-
-# Import and run the FastAPI app
 from src.api.main import app
 
 if __name__ == "__main__":
     import uvicorn
-    import os
     
     # Get port from environment variable (Render sets this)
     port = int(os.environ.get("PORT", 8000))

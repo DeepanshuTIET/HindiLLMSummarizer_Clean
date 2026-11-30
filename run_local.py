@@ -4,16 +4,7 @@ Local Development Script for MultiLanguage AI Text Summarizer
 This script is ONLY for local development and does not affect Render deployment
 """
 
-import sys
 import os
-from pathlib import Path
-
-# Add src to Python path
-src_path = Path(__file__).parent / "src"
-sys.path.insert(0, str(src_path))
-
-# Import and run the FastAPI app
-from src.api.main import app
 
 if __name__ == "__main__":
     import uvicorn

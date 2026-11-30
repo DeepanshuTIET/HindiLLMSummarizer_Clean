@@ -13,11 +13,11 @@ huggingface-hub==0.16.4
 # PDF processing
 PyMuPDF==1.23.8
 PyPDF2==3.0.1
-fpdf2==2.7.6
+fpdf2==2.8.4
+uharfbuzz==0.50.2  # Devanagari text shaping in PDF export
 
 # Document processing
 python-docx==1.1.0
-markdown==3.5.1
 
 # Web scraping and content extraction
 newspaper3k==0.2.8
@@ -26,14 +26,13 @@ requests==2.31.0
 lxml==4.9.3
 
 # YouTube processing
-youtube-transcript-api==0.6.1
+youtube-transcript-api==1.2.4
 
 # Utilities
 python-dateutil==2.8.2
 tqdm==4.65.0
 
 # Production dependencies
-gunicorn==21.2.0
 numpy<2
 sentencepiece==0.1.99
 accelerate==0.26.1
