@@ -15,12 +15,8 @@ from youtube_transcript_api import (
 )
 from youtube_transcript_api.formatters import TextFormatter
 
-from src.core.summarizer import _truncate_words
-
 NO_CAPTIONS = ("This video doesn't have captions/transcripts available. Please try a different video "
                "that has captions enabled, or use the Text or URL input options instead.")
-
-YT_WORD_LIMITS = {"short": 50, "medium": 100, "long": 300}
 
 VIDEO_ID_RE = re.compile(
     r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|v/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})"
@@ -72,38 +68,13 @@ class YouTubeProcessor:
         if not transcript.strip():
             raise ValueError(NO_CAPTIONS)
 
-        # Chunk by sentence, ~350 words per chunk (stays under the 512-token model limit)
-        chunk_texts, curr = [], ""
-        for sent in transcript.split("."):
-            if len((curr + sent).split()) < 350:
-                curr += sent + "."
-            else:
-                if curr.strip():
-                    chunk_texts.append(curr.strip())
-                curr = sent + "."
-        if curr.strip():
-            chunk_texts.append(curr.strip())
-
-        summaries = []
-        for chunk in chunk_texts:
-            if len(chunk.split()) < 10:
-                continue
-            result = await self.summarizer.summarize_text(text=chunk, language=language, summary_length=summary_length)
-            summaries.append(result["summary"].strip())
-
-        summary = "\n".join(summaries)
-        if summary_length in YT_WORD_LIMITS:
-            summary = _truncate_words(summary, YT_WORD_LIMITS[summary_length])
-        if not summary.strip():
+        if len(transcript.split()) < 10:
             raise ValueError("Transcript too short to summarize.")
 
-        word_count = len(transcript.split())
-        summary_words = len(summary.split())
+        # summarize_text handles long, unpunctuated captions itself (sentence windows + T5 chunking)
+        result = await self.summarizer.summarize_text(transcript, language, summary_length)
         return {
-            "summary": summary,
-            "original_length": word_count,
-            "summary_length": summary_words,
-            "compression_ratio": round(summary_words / word_count, 2) if word_count else 0.0,
+            **result,
             "title": "YouTube Video",
             "video_id": video_id,
             "video_url": f"https://www.youtube.com/watch?v={video_id}",

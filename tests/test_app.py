@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from src.core import summarizer as core
 from src.api import main as api
 
-core.SummarizerService.load_model = lambda self: asyncio.sleep(0)  # never download T5 in tests
+api.summarizer_service.load_failed = True  # never download T5 in tests
 client = TestClient(api.app, raise_server_exceptions=False)
 svc = api.summarizer_service
 run = asyncio.run

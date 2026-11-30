@@ -10,6 +10,7 @@ import re
 import socket
 import tempfile
 import time
+from collections import Counter
 from typing import Dict, Any, Literal
 from pathlib import Path
 from urllib.parse import urlparse
@@ -25,13 +26,36 @@ from docx.shared import Pt
 from docx.oxml.ns import qn
 
 FONT_PATH = Path(__file__).resolve().parent.parent.parent / "fonts" / "NotoSansDevanagari-Regular.ttf"
-WORD_LIMITS = {"short": 100, "medium": 200, "long": 300}
+# Target summary size in words; matches the labels in templates/summarizer.html
+LENGTH_WORDS = {"short": 50, "medium": 100, "long": 200}
+T5_MIN_WORDS = 1000      # English texts at least this long go through T5
+T5_CHUNK_TOKENS = 450    # leaves room for the "summarize: " prefix inside T5's 512-token window
 
 # Helvetica (PDF core font) is latin-1 only; map common Unicode punctuation first
 _LATIN1_MAP = str.maketrans({
     "‘": "'", "’": "'", "“": '"', "”": '"',
     "–": "-", "—": "--", "…": "...",
 })
+
+# ponytail: fixed abbreviation list, not a trained sentence tokenizer. Add nltk punkt if real inputs still mis-split.
+_ABBREVIATIONS = {
+    "mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc", "e.g", "i.e", "u.s", "u.k", "u.n",
+    "inc", "ltd", "co", "corp", "no", "approx", "fig", "mt", "gen", "gov", "sen", "rep", "dept", "est", "vol",
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+}
+# A sentence ends at . ! ? or । (optionally followed by a closing quote/bracket) and then whitespace.
+# Periods inside 3.5, example.com or v2.0.1 have no whitespace after them, so they never split.
+_SENTENCE_END = re.compile(r"(?:(?<=[.!?।])|(?<=[.!?।][\"'”’)\]]))\s+")
+_ENDS_SENTENCE = (".", "!", "?", "।", '"', "'", "”", "’", ")")
+_MAX_SENTENCE_WORDS = 80   # longer "sentences" (unpunctuated transcripts) are cut into windows
+_WINDOW_WORDS = 25
+_PUNCT = "\"'“”‘’()[]{}.,;:!?।-–—…"
+_STOPWORDS = set(
+    "a an the and or but if of to in on at by for with from as is are was were be been being it its this that "
+    "these those he she they we you i his her their our your not no so do does did has have had will would can "
+    "could should may might than then there here which who whom what when where why how all any some such into "
+    "about over after before also just more most other only very said says it's".split()
+) | set("और का की के है हैं में से को पर यह वह ये वे एक भी तो था थी थे ने कि जो इस उस इन उन लिए नहीं हो होता होती किया कर गया रहा ही तक साथ बहुत".split())
 
 
 def _latin1(text: str) -> str:
@@ -45,18 +69,108 @@ def _temp_path(suffix: str) -> str:
     return path
 
 
+def _normalize(text: str) -> str:
+    """Undo hard line wraps (PDFs, captions) while keeping paragraph breaks."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = re.sub(r"([a-z])-\n[ \t]*([a-z])", r"\1\2", text)  # "exam-\nple" -> "example"
+    text = re.sub(r"\n[ \t]*\n\s*", "\n\n", text)
+    text = re.sub(r"(?<!\n)\n(?!\n)", " ", text)
+    return re.sub(r"[ \t]+", " ", text).strip()
+
+
+def _not_a_boundary(prev: str, nxt: str) -> bool:
+    """True when the split between prev and nxt was not a real sentence boundary."""
+    last_word = prev.split()[-1]
+    return (
+        last_word.rstrip(".").lower() in _ABBREVIATIONS
+        or re.fullmatch(r"[A-Z]\.", last_word) is not None  # initials: "J. K. Rowling"
+        or nxt[0].islower()  # '"Why?" she asked.' / 'e.g. solar'
+    )
+
+
+def _merge(pieces: list, should_merge) -> list:
+    merged = []
+    for piece in pieces:
+        if merged and should_merge(merged[-1], piece):
+            merged[-1] += " " + piece
+        else:
+            merged.append(piece)
+    return merged
+
+
+def _split_sentences(text: str) -> list:
+    """Split English/Hindi text into sentences without breaking decimals, URLs or abbreviations."""
+    sentences = []
+    for para in _normalize(text).split("\n\n"):
+        pieces = [p for p in _SENTENCE_END.split(para.strip()) if p]
+        merged = _merge(pieces, _not_a_boundary)
+        # Never drop short fragments ("Yes."): attach them to the previous sentence
+        merged = _merge(merged, lambda prev, nxt: len(nxt.split()) < 3)
+        for sentence in merged:
+            words = sentence.split()
+            if len(words) <= _MAX_SENTENCE_WORDS:
+                sentences.append(sentence)
+            else:  # unpunctuated text (e.g. YouTube captions): fixed word windows
+                sentences.extend(" ".join(words[i:i + _WINDOW_WORDS]) for i in range(0, len(words), _WINDOW_WORDS))
+    return sentences
+
+
+def _content_words(sentence: str) -> list:
+    words = (w.strip(_PUNCT).lower() for w in sentence.split())
+    return [w for w in words if len(w) > 1 and w not in _STOPWORDS]
+
+
+def _rank_sentences(sentences: list) -> list:
+    """Sentence indexes, best first: content-word frequency plus a small bonus for coming early."""
+    freq = Counter(w for s in sentences for w in _content_words(s))
+    top = max(freq.values(), default=1)
+    n = len(sentences)
+
+    def score(i: int) -> float:
+        words = _content_words(sentences[i])
+        density = sum(freq[w] for w in words) / top / (len(words) + 1) if words else 0.0
+        return density + 0.1 * (1 - i / n) + (0.2 if i == 0 else 0.0)
+
+    return sorted(range(n), key=score, reverse=True)
+
+
 def _truncate_words(text: str, limit: int) -> str:
     """Cut text to at most `limit` words, ending at a sentence boundary when possible."""
     if len(text.split()) <= limit:
         return text
     out, count = [], 0
-    for sentence in re.split(r"(?<=[.!?।])\s+", text.replace("\n", " ")):
+    for sentence in _split_sentences(text):
         n = len(sentence.split())
         if count + n > limit:
             break
         out.append(sentence)
         count += n
     return " ".join(out) if out else " ".join(text.split()[:limit]) + "..."
+
+
+def _clean_generated(text: str) -> list:
+    """T5 output -> tidy sentences: no space before punctuation, capitalized, unfinished tail dropped."""
+    text = re.sub(r"\s+([.,;:!?])", r"\1", text).strip()
+    finished = re.match(r".*[.!?]", text, re.S)
+    if finished and not text.endswith(_ENDS_SENTENCE):
+        text = finished.group(0)  # drop the tail cut off by max_length ("... Big Bang. the")
+    # T5 often starts sentences lowercase; capitalize before splitting
+    text = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), text)
+    sentences = _split_sentences(text)
+    if sentences and not sentences[-1].endswith(_ENDS_SENTENCE):
+        sentences[-1] += "."
+    return sentences
+
+
+def _is_near_duplicate(sentence: str, seen: list) -> bool:
+    """True if most of the sentence's content words already appeared in one kept sentence."""
+    words = set(_content_words(sentence))
+    return not words or any(len(words & other) / len(words | other) >= 0.6 for other in seen)
+
+
+def _looks_like_garbage(summary: str) -> bool:
+    special_char_ratio = sum(1 for c in summary if c in "[(){}:,-]") / max(len(summary), 1)
+    return special_char_ratio > 0.3 or len(summary.split()) < 3
 
 
 def _assert_public_url(url: str) -> None:
@@ -66,7 +180,11 @@ def _assert_public_url(url: str) -> None:
     host = urlparse(url).hostname
     if not host:
         raise ValueError("Invalid URL")
-    for info in socket.getaddrinfo(host, None):
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except (socket.gaierror, UnicodeError):
+        raise ValueError("Could not reach that website. Check the URL and try again.")
+    for info in infos:
         if not ipaddress.ip_address(info[4][0]).is_global:
             raise ValueError("URL points to a private or local address and cannot be summarized")
 
@@ -78,227 +196,153 @@ def _set_hindi_font(run, size: int) -> None:
     run._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:cs"), "Mangal")
 
 
+def _result(summary: str, word_count: int, start_time: float, method: str) -> Dict[str, Any]:
+    summary_words = len(summary.split())
+    return {
+        "summary": summary,
+        "original_length": word_count,
+        "summary_length": summary_words,
+        "compression_ratio": round(summary_words / word_count, 2) if word_count else 0.0,
+        "processing_time": round(time.time() - start_time, 2),
+        "method": method,
+    }
+
+
 class SummarizerService:
     def __init__(self):
         self.tokenizer = None
         self.model = None
         self.model_loaded = False
-        
+        self.load_failed = False  # don't retry a failed load on every request
+
     async def load_model(self):
-        """Load the T5 model asynchronously - optimized for free tier"""
-        if self.model_loaded:
+        """Load the T5 model in a worker thread (once)."""
+        if self.model_loaded or self.load_failed:
             return
-            
         try:
             print("[INFO] Loading T5 model (this may take 30-60 seconds on free tier)...")
-            print("[INFO] Tip: First request after spin-down will be slower due to model loading")
-            
-            # Run model loading in thread pool to avoid blocking
-            loop = asyncio.get_event_loop()
-            self.tokenizer, self.model = await loop.run_in_executor(
-                None, self._load_model_sync
-            )
+            self.tokenizer, self.model = await asyncio.to_thread(self._load_model_sync)
             self.model_loaded = True
             print("[OK] T5 model loaded successfully!")
         except Exception as e:
+            self.load_failed = True
             print(f"[ERROR] Error loading model: {e}")
             print("[INFO] Falling back to extractive summarization only")
-            self.model_loaded = False
-    
+
     def _load_model_sync(self):
-        """Synchronous model loading - optimized for free tier"""
         model_name = "t5-small"
-        
-        # Optimize for free tier memory constraints
-        tokenizer = T5Tokenizer.from_pretrained(
-            model_name,
-            cache_dir="./model_cache",
-            local_files_only=False
-        )
-        
+        tokenizer = T5Tokenizer.from_pretrained(model_name, cache_dir="./model_cache")
         model = T5ForConditionalGeneration.from_pretrained(
-            model_name,
-            cache_dir="./model_cache",
-            local_files_only=False,
-            torch_dtype=torch.float32,  # Use float32 instead of float16 for compatibility
-            low_cpu_mem_usage=True
+            model_name, cache_dir="./model_cache", torch_dtype=torch.float32, low_cpu_mem_usage=True
         )
-        
-        # Set model to evaluation mode and optimize memory
         model.eval()
-        model.config.use_cache = False
-        
         return tokenizer, model
-    
+
     def _tokenize_length(self, text: str) -> int:
-        """Count the number of tokens in a text for T5 tokenizer limit check."""
+        """Token count for T5's input limit (1 word ~ 1 token without a tokenizer)."""
         if not self.tokenizer:
-            # Fallback guess: 1 word = 1 token
             return len(text.split())
         return len(self.tokenizer.encode(text, truncation=False))
 
-    def _split_into_chunks(self, text: str, max_tokens: int = 512) -> list:
-        """Splits text into chunks each <= max_tokens for T5 input limit."""
-        if not self.tokenizer:
-            # Fallback: naive split by word count
-            words = text.split()
-            return [" ".join(words[i:i+max_tokens]) for i in range(0, len(words), max_tokens)]
-        tokens = self.tokenizer.encode(text, truncation=False)
-        chunks = [tokens[i:i+max_tokens] for i in range(0, len(tokens), max_tokens)]
-        return [self.tokenizer.decode(chunk, skip_special_tokens=True) for chunk in chunks]
+    def _chunk_sentences(self, sentences: list, max_tokens: int = T5_CHUNK_TOKENS) -> list:
+        """Pack whole sentences into chunks of at most max_tokens (a single huge sentence gets its own chunk)."""
+        chunks, current, current_tokens = [], [], 0
+        for sentence in sentences:
+            n = self._tokenize_length(sentence)
+            if current and current_tokens + n > max_tokens:
+                chunks.append(" ".join(current))
+                current, current_tokens = [], 0
+            current.append(sentence)
+            current_tokens += n
+        if current:
+            chunks.append(" ".join(current))
+        return chunks
+
+    def _generate(self, text: str, max_tokens: int) -> str:
+        """Blocking T5 call; run it via asyncio.to_thread."""
+        input_ids = self.tokenizer.encode("summarize: " + text, return_tensors="pt", truncation=True, max_length=512)
+        output = self.model.generate(
+            input_ids,
+            max_length=max_tokens,
+            min_length=max_tokens // 3,
+            num_beams=4,
+            no_repeat_ngram_size=3,
+            length_penalty=2.0,
+            early_stopping=True,
+        )
+        return self.tokenizer.decode(output[0], skip_special_tokens=True)
+
+    async def _t5_summarize(self, text: str, summary_length: str) -> str:
+        """Summarize each sentence-aligned chunk with T5; "" if any chunk comes back unusable."""
+        limit = LENGTH_WORDS[summary_length]
+        chunks = self._chunk_sentences(_split_sentences(text))
+        # Each chunk gets its share of the word budget plus slack (trimmed at the end); ~1.4 tokens per word
+        max_tokens = int(max(25, limit // len(chunks) + 10) * 1.4)
+        sentences, seen = [], []
+        for chunk in chunks:
+            if len(chunk.split()) < 10:
+                continue
+            generated = await asyncio.to_thread(self._generate, chunk, max_tokens)
+            if _looks_like_garbage(generated):
+                return ""
+            for sentence in _clean_generated(generated):
+                if not _is_near_duplicate(sentence, seen):  # neighbouring chunks often repeat a point
+                    seen.append(set(_content_words(sentence)))
+                    sentences.append(sentence)
+        return _truncate_words(" ".join(sentences), limit)
 
     async def summarize_text(self, text: str, language: Literal["hindi", "english"] = "hindi", summary_length: Literal["short", "medium", "long", "auto"] = "auto") -> Dict[str, Any]:
-        """Summarize text using AI model; universal chunking/truncation for huge inputs."""
+        """T5 for long English text; extractive (key sentences) for everything else or when T5 fails."""
         if not text or not text.strip():
             raise ValueError("Text cannot be empty")
-        try:
-            start_time = time.time()
+        start_time = time.time()
+        word_count = len(text.split())
 
-            # Handle auto summary length
-            if summary_length == "auto":
-                word_count = len(text.split())
-                if word_count < 100:
-                    summary_length = "short"
-                elif word_count < 500:
-                    summary_length = "medium"
-                else:
-                    summary_length = "long"
-            
-            # For Hindi, prefer extractive summarization (T5-small not reliable for Hindi)
-            # For small texts, use extractive directly (works better for short/medium inputs)
-            word_count = len(text.split())
-            if word_count < 1000 or language == "hindi":  # For smaller texts OR Hindi, extractive is more reliable
-                return await self._extractive_summarize(text, language, summary_length)
-            
-            # For large English texts only, use chunking + neural model
+        if summary_length == "auto":
+            summary_length = "short" if word_count < 100 else "medium" if word_count < 500 else "long"
+
+        if language == "english" and word_count >= T5_MIN_WORDS:
             await self.load_model()
-            max_tokens = 512
-            
-            # Determine max summary length per chunk based on summary_length
-            if summary_length == "short":
-                chunk_max_summary = 50
-            elif summary_length == "medium":
-                chunk_max_summary = 100
-            else:  # long
-                chunk_max_summary = 200
-            
-            chunks = self._split_into_chunks(text, max_tokens=max_tokens)
-            summary_chunks = []
-            
-            for ch in chunks:
-                # Skip if chunk too small
-                if self._tokenize_length(ch) < 10:
-                    continue
-                
-                # Get summary for chunk
-                if self.model_loaded:
-                    # Use neural model (only for English)
-                    prompt = "summarize: " + ch
-                    input_ids = self.tokenizer.encode(prompt, return_tensors="pt", truncation=True, max_length=max_tokens)
-                    summary_ids = self.model.generate(input_ids, max_length=chunk_max_summary, num_beams=4, early_stopping=True)
-                    summary = self.tokenizer.decode(summary_ids[0], skip_special_tokens=True)
-                    # Remove the prompt prefix if present
-                    if summary.startswith("summarize: "):
-                        summary = summary.replace("summarize: ", "", 1)
-                    # Validate model output - if it looks like garbage (too many special chars/numbers), use extractive
-                    special_char_ratio = sum(1 for c in summary if c in '[(){}:,-]') / max(len(summary), 1)
-                    if special_char_ratio > 0.3 or len(summary.split()) < 3:  # Too many special chars or too short
-                        summary_result = await self._extractive_summarize(ch, language, summary_length)
-                        summary = summary_result['summary']
-                else:
-                    # Fallback to extractive - use summary_length parameter!
-                    summary_result = await self._extractive_summarize(ch, language, summary_length)
-                    summary = summary_result['summary']
-                
-                if summary and summary.strip():
-                    summary_chunks.append(summary.strip())
-            
-            # Combine summaries - if too many chunks, limit final length
-            if len(summary_chunks) > 1:
-                summary = _truncate_words("\n".join(summary_chunks), WORD_LIMITS[summary_length])
-            elif summary_chunks:
-                summary = summary_chunks[0]
-            else:
-                # Fallback to extractive if all chunks failed
-                return await self._extractive_summarize(text, language, summary_length)
-            
-            processing_time = time.time() - start_time
-            summary_words = len(summary.split())
-            
-            return {
-                "summary": summary,
-                "original_length": word_count,
-                "summary_length": summary_words,
-                "compression_ratio": round(summary_words / word_count, 2) if word_count else 0.0,
-                "processing_time": round(processing_time, 2),
-                "method": "t5" if self.model_loaded else "extractive"
-            }
-        except Exception as e:
-            print(f"Error in summarize_text (universal chunking): {e}")
-            # Fallback to extractive on any error
-            try:
-                return await self._extractive_summarize(text, language, summary_length if summary_length != "auto" else "medium")
-            except:
-                raise Exception(f"Failed to summarize text: {str(e)}")
-    
+            if self.model_loaded:
+                try:
+                    summary = await self._t5_summarize(text, summary_length)
+                    if summary:
+                        return _result(summary, word_count, start_time, "t5")
+                except Exception as e:
+                    print(f"[WARN] T5 summarization failed, using extractive: {e}")
+
+        return await self._extractive_summarize(text, language, summary_length)
+
     async def _extractive_summarize(
-        self, 
-        text: str, 
+        self,
+        text: str,
         language: Literal["hindi", "english"],
         summary_length: Literal["short", "medium", "long"]
     ) -> Dict[str, Any]:
-        """Extractive summarization: leading sentences up to a target word count."""
+        """Extractive summarization: highest-scoring whole sentences, kept in original order."""
         start_time = time.time()
-        default_end = "।" if language == "hindi" else "."
-
-        # Split on English and Hindi sentence endings, keeping the punctuation
-        parts = re.split(r"([.!?।]+)", text)
-        sentences = []
-        for i in range(0, len(parts), 2):
-            sentence = parts[i].strip()
-            if len(sentence) > 10:
-                sentences.append((sentence, parts[i + 1] if i + 1 < len(parts) else default_end))
-
         word_count = len(text.split())
+        sentences = list(dict.fromkeys(_split_sentences(text)))  # drop exact repeats, keep order
+        if not sentences:
+            raise ValueError("Text cannot be empty")
 
-        if summary_length == "short":
-            target_words = min(50, max(20, word_count // 8))
-        elif summary_length == "medium":
-            target_words = min(100, max(40, word_count // 5))
-        else:  # long
-            target_words = min(200, max(80, word_count // 3))
-
-        # Select sentences to reach target word count
-        summary_sentences = []
-        current_words = 0
-        for sentence, end in sentences:
-            sentence_words = len(sentence.split())
-            if current_words + sentence_words <= target_words:
-                summary_sentences.append(sentence + end)
-                current_words += sentence_words
-            else:
-                # Add partial sentence if we're under 70% of target
-                if current_words < target_words * 0.7:
-                    remaining_words = target_words - current_words
-                    summary_sentences.append(" ".join(sentence.split()[:remaining_words]) + "...")
+        # Never hand back (almost) the whole text: at most half of it, at least ~20 words
+        target = min(LENGTH_WORDS[summary_length], max(20, word_count // 2))
+        chosen, used = [], 0
+        for i in _rank_sentences(sentences):
+            n = len(sentences[i].split())
+            if used + n <= target:
+                chosen.append(i)
+                used += n
+            if used >= target * 0.9:
                 break
+        if not chosen:  # every sentence is longer than the target: take the best one whole
+            chosen = _rank_sentences(sentences)[:1]
 
-        if not summary_sentences:
-            summary_sentences = [sentences[0][0] + sentences[0][1]] if sentences else [text.strip()[:100] + "..."]
-
-        summary = " ".join(summary_sentences).strip()
-        if not summary.endswith((".", "!", "?", "।")):
-            summary += default_end
-
-        summary_words = len(summary.split())
-        return {
-            "summary": summary,
-            "original_length": word_count,
-            "summary_length": summary_words,
-            "compression_ratio": round(summary_words / word_count, 2) if word_count else 0.0,
-            "processing_time": round(time.time() - start_time, 2),
-            "method": "extractive"
-        }
+        summary = " ".join(sentences[i] for i in sorted(chosen))
+        if not summary.endswith(_ENDS_SENTENCE):
+            summary += "।" if language == "hindi" else "."
+        return _result(summary, word_count, start_time, "extractive")
 
     async def summarize_url(
         self, 
