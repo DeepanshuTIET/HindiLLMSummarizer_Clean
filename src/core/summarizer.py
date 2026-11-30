@@ -230,7 +230,8 @@ class SummarizerService:
                 "original_length": word_count,
                 "summary_length": summary_words,
                 "compression_ratio": round(summary_words / word_count, 2) if word_count else 0.0,
-                "processing_time": round(processing_time, 2)
+                "processing_time": round(processing_time, 2),
+                "method": "t5" if self.model_loaded else "extractive"
             }
         except Exception as e:
             print(f"Error in summarize_text (universal chunking): {e}")
@@ -295,7 +296,8 @@ class SummarizerService:
             "original_length": word_count,
             "summary_length": summary_words,
             "compression_ratio": round(summary_words / word_count, 2) if word_count else 0.0,
-            "processing_time": round(time.time() - start_time, 2)
+            "processing_time": round(time.time() - start_time, 2),
+            "method": "extractive"
         }
 
     async def summarize_url(

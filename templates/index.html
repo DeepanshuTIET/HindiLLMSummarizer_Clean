@@ -1,296 +1,60 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MultiLanguage AI Text Summarizer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-        }
-    </script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <style>
-        .gradient-bg {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        .gradient-bg-dark {
-            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
-        }
-        .card-hover {
-            transition: all 0.3s ease;
-        }
-        .card-hover:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-        }
-        .language-card {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-        }
-        .language-card.hindi {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-        }
-        .language-card.english {
-            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-        }
-        /* Dark mode styles */
-        .dark {
-            color-scheme: dark;
-        }
-        
-        /* Professional dark theme colors */
-        .dark .bg-white {
-            background-color: #1e1e2e;
-            border: 1px solid #2d2d44;
-        }
-        .dark .bg-gray-50 {
-            background-color: #2a2a3e;
-        }
-        .dark .bg-gray-100 {
-            background-color: #3a3a4e;
-        }
-        .dark .bg-gray-200 {
-            background-color: #4a4a5e;
-        }
-        .dark .bg-gray-800 {
-            background-color: #1a1a2e;
-        }
-        
-        /* Text colors for dark theme */
-        .dark .text-white {
-            color: #ffffff;
-        }
-        .dark .text-white\/90 {
-            color: #e2e8f0;
-        }
-        .dark .text-white\/80 {
-            color: #cbd5e1;
-        }
-        .dark .text-gray-900 {
-            color: #ffffff;
-        }
-        .dark .text-gray-700 {
-            color: #e2e8f0;
-        }
-        .dark .text-gray-600 {
-            color: #cbd5e1;
-        }
-        .dark .text-gray-500 {
-            color: #94a3b8;
-        }
-        .dark .text-gray-400 {
-            color: #64748b;
-        }
-        
-        /* Border colors */
-        .dark .border-gray-200 {
-            border-color: #4a4a5e;
-        }
-        .dark .border-gray-300 {
-            border-color: #5a5a6e;
-        }
-        
-        /* Card styling */
-        .dark .language-card {
-            background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%);
-            border: 1px solid #2d2d44;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
-        }
-        .dark .language-card:hover {
-            border-color: #3b82f6;
-            box-shadow: 0 8px 25px -5px rgba(59, 130, 246, 0.2);
-            transform: translateY(-5px);
-        }
-        
-        /* Button styling */
-        .dark .btn-primary {
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-            color: #ffffff;
-            border: 1px solid #2563eb;
-        }
-        .dark .btn-primary:hover {
-            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
-            box-shadow: 0 8px 25px -5px rgba(59, 130, 246, 0.4);
-        }
-        
-        /* Enhanced shadows for dark theme */
-        .dark .shadow-lg {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
-        }
-        .dark .shadow-xl {
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
-        }
-    </style>
-</head>
-<body class="gradient-bg min-h-screen flex items-center justify-center p-4" id="body">
-    <div class="max-w-4xl w-full">
-        <!-- Theme Toggle -->
-        <div class="absolute top-4 right-4">
-            <button onclick="toggleTheme()" id="theme-toggle" class="p-2 rounded-lg bg-white/20 hover:bg-white/30 backdrop-blur-sm transition-colors" title="Toggle theme">
-                <!-- Sun icon for dark mode -->
-                <svg id="sun-icon" class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                </svg>
-                <!-- Moon icon for light mode -->
-                <svg id="moon-icon" class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
-                </svg>
-            </button>
-        </div>
-        
-        <!-- Header -->
-        <div class="text-center mb-12">
-            <div class="inline-flex items-center justify-center w-20 h-20 bg-white rounded-full mb-6 shadow-lg">
-                <i class="fas fa-brain text-4xl text-purple-600"></i>
-            </div>
-            <h1 class="text-5xl font-bold text-white mb-4">
-                MultiLanguage AI Text Summarizer
+{% extends "base.html" %}
+
+{% block content %}
+<div class="wrap">
+    <section class="home-hero">
+        <div>
+            <h1 class="home-title">
+                <span class="hi" lang="hi">हिन्दी और English का सारांश</span>
+                <span class="en">Summaries of Hindi and English writing</span>
             </h1>
-            <p class="text-xl text-white/90 mb-8">
-                Professional AI-powered text summarization in multiple languages
-            </p>
-            <div class="flex justify-center space-x-4 text-white/80">
-                <div class="flex items-center">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Text, URL, PDF, YouTube</span>
-                </div>
-                <div class="flex items-center">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Multiple Export Formats</span>
-                </div>
-                <div class="flex items-center">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Real-time Processing</span>
-                </div>
+            <p class="lede">Paste text, give a web article, upload a PDF or share a YouTube link. Read the short version, then download it as PDF, Word or Markdown. No sign-up.</p>
+
+            <h2 class="visually-hidden">Choose a language</h2>
+            <div class="choose">
+                <a class="choice" href="/summarizer?language=hindi" lang="hi">
+                    <span class="script">हिन्दी</span>
+                    <span class="sub">हिन्दी पाठ का सारांश, देवनागरी में</span>
+                    <span class="go">शुरू करें <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-arrow"></use></svg></span>
+                </a>
+                <a class="choice" href="/summarizer?language=english" lang="en">
+                    <span class="script">English</span>
+                    <span class="sub">Summaries of English text</span>
+                    <span class="go">Start <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-arrow"></use></svg></span>
+                </a>
             </div>
         </div>
 
-        <!-- Language Selection -->
-        <div class="bg-white rounded-2xl shadow-2xl p-8">
-            <div class="text-center mb-8">
-                <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-4">
-                    Choose Your Language
-                </h2>
-                <p class="text-gray-600 dark:text-gray-300 text-lg">
-                    Select the language you want to use for summarization
-                </p>
+        <figure class="saransh" lang="hi">
+            <figcaption class="example-label">उदाहरण · Example output from this app</figcaption>
+            <p class="example-src">भारत एक विशाल देश है जिसकी संस्कृति बहुत पुरानी है। यहाँ अनेक भाषाएँ बोली जाती हैं और लोग मिलजुलकर रहते हैं। हिमालय पर्वत देश के उत्तर में स्थित है और इसकी सुंदरता अद्भुत है। गंगा नदी को यहाँ पवित्र माना जाता है…</p>
+            <div class="saransh-head">सारांश <span class="en">Summary · short</span></div>
+            <p class="saransh-text">भारत एक विशाल देश है जिसकी संस्कृति बहुत पुरानी है। यहाँ अनेक भाषाएँ बोली जाती हैं और लोग मिलजुलकर रहते हैं।</p>
+        </figure>
+    </section>
+
+    <section class="contents" aria-labelledby="contents-title">
+        <h2 id="contents-title" class="bi"><span lang="hi">विषय-सूची</span><span class="en">Contents</span></h2>
+        <div class="toc-cols">
+            <div>
+                <h3 class="toc-group bi"><span lang="hi">स्रोत</span><span class="en">What you can summarize</span></h3>
+                <ol class="toc">
+                    <li><span class="toc-num" aria-hidden="true">१</span><span class="toc-name"><span lang="hi">पाठ</span> <span class="en">Text</span></span><span class="toc-lead" aria-hidden="true"></span><span class="toc-val">up to 1,200 words</span></li>
+                    <li><span class="toc-num" aria-hidden="true">२</span><span class="toc-name"><span lang="hi">वेब लेख</span> <span class="en">Web article</span></span><span class="toc-lead" aria-hidden="true"></span><span class="toc-val">article text only</span></li>
+                    <li><span class="toc-num" aria-hidden="true">३</span><span class="toc-name"><span lang="hi">पीडीएफ़</span> <span class="en">PDF</span></span><span class="toc-lead" aria-hidden="true"></span><span class="toc-val">10 MB, first 15 pages</span></li>
+                    <li><span class="toc-num" aria-hidden="true">४</span><span class="toc-name"><span lang="hi">वीडियो</span> <span class="en">YouTube</span></span><span class="toc-lead" aria-hidden="true"></span><span class="toc-val">videos with captions</span></li>
+                </ol>
             </div>
-
-            <div class="grid md:grid-cols-2 gap-8">
-                <!-- Hindi Option -->
-                <div class="language-card hindi rounded-xl p-8 text-white card-hover cursor-pointer" 
-                     onclick="selectLanguage('hindi')">
-                    <div class="text-center">
-                        <div class="text-6xl mb-4">🇮🇳</div>
-                        <h3 class="text-2xl font-bold mb-4">हिंदी (Hindi)</h3>
-                        <p class="text-lg mb-6 opacity-90">
-                            Summarize Hindi text, articles, and documents with AI-powered precision
-                        </p>
-                        <div class="space-y-2 text-sm">
-                            <div class="flex items-center justify-center">
-                                <i class="fas fa-check mr-2"></i>
-                                <span>Hindi Text Processing</span>
-                            </div>
-                            <div class="flex items-center justify-center">
-                                <i class="fas fa-check mr-2"></i>
-                                <span>Devanagari Font Support</span>
-                            </div>
-                            <div class="flex items-center justify-center">
-                                <i class="fas fa-check mr-2"></i>
-                                <span>Cultural Context Understanding</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- English Option -->
-                <div class="language-card english rounded-xl p-8 text-white card-hover cursor-pointer" 
-                     onclick="selectLanguage('english')">
-                    <div class="text-center">
-                        <div class="text-6xl mb-4">🇺🇸</div>
-                        <h3 class="text-2xl font-bold mb-4">English</h3>
-                        <p class="text-lg mb-6 opacity-90">
-                            Process English content with advanced AI summarization technology
-                        </p>
-                        <div class="space-y-2 text-sm">
-                            <div class="flex items-center justify-center">
-                                <i class="fas fa-check mr-2"></i>
-                                <span>English Text Processing</span>
-                            </div>
-                            <div class="flex items-center justify-center">
-                                <i class="fas fa-check mr-2"></i>
-                                <span>Global Content Support</span>
-                            </div>
-                            <div class="flex items-center justify-center">
-                                <i class="fas fa-check mr-2"></i>
-                                <span>Advanced NLP Models</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Features Overview -->
-            <div class="mt-12 pt-8 border-t border-gray-200">
-                <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-6 text-center">
-                    Supported Input Types
-                </h3>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div class="text-center p-4 bg-gray-50 rounded-lg">
-                        <i class="fas fa-keyboard text-2xl text-blue-600 mb-2"></i>
-                        <p class="text-sm font-medium text-gray-700">Manual Text</p>
-                    </div>
-                    <div class="text-center p-4 bg-gray-50 rounded-lg">
-                        <i class="fas fa-link text-2xl text-green-600 mb-2"></i>
-                        <p class="text-sm font-medium text-gray-700">URL Articles</p>
-                    </div>
-                    <div class="text-center p-4 bg-gray-50 rounded-lg">
-                        <i class="fas fa-file-pdf text-2xl text-red-600 mb-2"></i>
-                        <p class="text-sm font-medium text-gray-700">PDF Documents</p>
-                    </div>
-                    <div class="text-center p-4 bg-gray-50 rounded-lg">
-                        <i class="fab fa-youtube text-2xl text-red-600 mb-2"></i>
-                        <p class="text-sm font-medium text-gray-700">YouTube Videos</p>
-                    </div>
-                </div>
+            <div>
+                <h3 class="toc-group bi"><span lang="hi">परिणाम</span><span class="en">What you get</span></h3>
+                <ol class="toc" start="5">
+                    <li><span class="toc-num" aria-hidden="true">५</span><span class="toc-name"><span lang="hi">लंबाई</span> <span class="en">Length</span></span><span class="toc-lead" aria-hidden="true"></span><span class="toc-val">short, medium, long or auto</span></li>
+                    <li><span class="toc-num" aria-hidden="true">६</span><span class="toc-name"><span lang="hi">डाउनलोड</span> <span class="en">Download</span></span><span class="toc-lead" aria-hidden="true"></span><span class="toc-val">PDF, Word, Markdown</span></li>
+                    <li><span class="toc-num" aria-hidden="true">७</span><span class="toc-name"><span lang="hi">तरीका</span> <span class="en">Method</span></span><span class="toc-lead" aria-hidden="true"></span><span class="toc-val">key sentences; T5 for long English</span></li>
+                </ol>
+                <p class="toc-note">Hindi PDFs are typeset with proper Devanagari shaping. The first summary after a quiet spell can take up to a minute while the server wakes.</p>
             </div>
         </div>
-
-        <!-- Footer -->
-        <div class="text-center mt-8 text-white/70">
-            <p>&copy; 2024 MultiLanguage AI Text Summarizer. Professional AI-powered summarization.</p>
-            <p class="mt-2 text-sm">Created by Jigyansh ECE Undergraduate, Thapar Institute of Engineering Technology, Patiala</p>
-        </div>
-    </div>
-
-    <script src="/static/theme.js"></script>
-    <script>
-        function selectLanguage(language) {
-            // Add loading state
-            const cards = document.querySelectorAll('.language-card');
-            cards.forEach(card => {
-                card.style.opacity = '0.5';
-                card.style.pointerEvents = 'none';
-            });
-
-            // Show loading
-            const loadingDiv = document.createElement('div');
-            loadingDiv.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
-            loadingDiv.innerHTML = `
-                <div class="bg-white rounded-lg p-8 text-center">
-                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-                    <p class="text-gray-700">Loading ${language === 'hindi' ? 'Hindi' : 'English'} summarizer...</p>
-                </div>
-            `;
-            document.body.appendChild(loadingDiv);
-
-            // Redirect to summarizer page
-            setTimeout(() => {
-                window.location.href = `/summarizer?language=${language}`;
-            }, 1500);
-        }
-    </script>
-</body>
-</html>
-
+    </section>
+</div>
+{% endblock %}

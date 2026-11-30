@@ -1,451 +1,170 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Summary Results - MultiLanguage AI Text Summarizer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-        }
-    </script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <style>
-        .gradient-bg {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        .gradient-bg-dark {
-            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%) !important;
-        }
-        .summary-card {
-            background: white;
-            border-radius: 1rem;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-        }
-        .summary-card-dark {
-            background: #374151;
-            border-radius: 1rem;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            transition: all 0.3s ease;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(79, 172, 254, 0.4);
-        }
-        .btn-secondary {
-            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
-            transition: all 0.3s ease;
-        }
-        .btn-secondary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(168, 237, 234, 0.4);
-        }
-        .summary-text {
-            line-height: 1.8;
-            font-size: 1.1rem;
-            white-space: pre-line;
-        }
-        .metric-card {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            color: white;
-        }
-        /* Dark mode styles */
-        .dark {
-            color-scheme: dark;
-        }
-        /* Professional dark theme colors */
-        .dark .bg-white {
-            background-color: #1e1e2e;
-            border: 1px solid #2d2d44;
-        }
-        .dark .bg-gray-50 {
-            background-color: #2a2a3e;
-        }
-        .dark .bg-gray-100 {
-            background-color: #3a3a4e;
-        }
-        .dark .bg-gray-200 {
-            background-color: #4a4a5e;
-        }
-        .dark .bg-gray-800 {
-            background-color: #1a1a2e;
-        }
-        
-        /* Text colors for dark theme */
-        .dark .text-gray-900 {
-            color: #ffffff;
-        }
-        .dark .text-gray-800 {
-            color: #f8fafc;
-        }
-        .dark .text-gray-700 {
-            color: #e2e8f0;
-        }
-        .dark .text-gray-600 {
-            color: #cbd5e1;
-        }
-        .dark .text-gray-500 {
-            color: #94a3b8;
-        }
-        .dark .text-gray-400 {
-            color: #64748b;
-        }
-        
-        /* Border colors */
-        .dark .border-gray-200 {
-            border-color: #4a4a5e;
-        }
-        .dark .border-gray-300 {
-            border-color: #5a5a6e;
-        }
-        
-        /* Card styling */
-        .dark .summary-card {
-            background-color: #1e1e2e;
-            border: 1px solid #2d2d44;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
-        }
-        .dark .summary-card-dark {
-            background-color: #1e1e2e;
-            border: 1px solid #2d2d44;
-        }
-        
-        /* Button styling */
-        .dark .btn-primary {
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-            color: #ffffff;
-            border: 1px solid #2563eb;
-        }
-        .dark .btn-primary:hover {
-            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
-            box-shadow: 0 8px 25px -5px rgba(59, 130, 246, 0.4);
-        }
-        
-        .dark .btn-secondary {
-            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
-            color: #ffffff;
-            border: 1px solid #6b7280;
-        }
-        .dark .btn-secondary:hover {
-            background: linear-gradient(135deg, #4b5563 0%, #374151 100%);
-        }
-        
-        /* Enhanced shadows for dark theme */
-        .dark .shadow-lg {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
-        }
-        .dark .shadow-xl {
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
-        }
-        
-        /* Force dark mode when dark class is present */
-        .dark {
-            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%) !important;
-        }
-        
-        .dark body {
-            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%) !important;
-        }
-    </style>
-</head>
-<body class="gradient-bg min-h-screen" id="body">
-    <!-- Header -->
-    <div class="bg-white dark:bg-gray-800 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center py-4">
-                <div class="flex items-center">
-                    <i class="fas fa-brain text-3xl text-purple-600 mr-3"></i>
-                    <div>
-                        <h1 class="text-2xl font-bold text-gray-800 dark:text-white">Summary Results</h1>
-                        <p class="text-sm text-gray-600 dark:text-gray-300">Language: <span class="font-semibold text-purple-600 dark:text-purple-400">{{ language.title() }}</span></p>
-                    </div>
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · Summary · MultiLanguage AI Text Summarizer{% endblock %}
+
+{% block content %}
+<div class="wrap result">
+    <a class="btn" href="/summarizer?language={{ language }}">
+        <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-plus"></use></svg>New summary
+    </a>
+
+    <div id="result-body" hidden>
+        <h1 class="result-title" id="summary-title">{{ title }}</h1>
+        <p class="result-meta" id="summary-meta"></p>
+
+        <section class="saransh" aria-labelledby="saransh-head" {% if language == 'hindi' %}lang="hi"{% endif %}>
+            <h2 class="saransh-head" id="saransh-head"><span lang="hi">सारांश</span><span class="en" lang="en">Summary</span></h2>
+            <p class="saransh-text" id="summary-content"></p>
+        </section>
+
+        <div class="actions">
+            <button type="button" class="btn btn-primary" onclick="copyToClipboard()">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-copy"></use></svg>Copy</button>
+            <button type="button" class="btn" onclick="exportAs('pdf')">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-download"></use></svg>PDF</button>
+            <button type="button" class="btn" onclick="exportAs('word')">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-download"></use></svg>Word</button>
+            <button type="button" class="btn" onclick="exportAs('markdown')">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-download"></use></svg>Markdown</button>
+            <button type="button" class="btn" onclick="shareSummary()">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-share"></use></svg>Share</button>
+        </div>
+
+        <div class="result-grid">
+            <section aria-labelledby="compare-title">
+                <h2 id="compare-title" class="bi"><span lang="hi">लंबाई की तुलना</span><span class="en">Length, before and after</span></h2>
+                <div class="bars">
+                    <div class="bar-row"><span>Original</span><div class="bar-track"><div class="bar-fill" id="bar-original"></div></div><span class="num" id="original-length">–</span></div>
+                    <div class="bar-row"><span>Summary</span><div class="bar-track"><div class="bar-fill summary" id="bar-summary"></div></div><span class="num" id="summary-length">–</span></div>
                 </div>
-                <div class="flex items-center space-x-4">
-                    <button onclick="toggleTheme()" id="theme-toggle" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors" title="Toggle theme">
-                        <!-- Sun icon for dark mode -->
-                        <svg id="sun-icon" class="w-5 h-5 text-gray-600 dark:text-yellow-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                        </svg>
-                        <!-- Moon icon for light mode -->
-                        <svg id="moon-icon" class="w-5 h-5 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
-                        </svg>
-                    </button>
-                    <a href="/summarizer?language={{ language }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 rounded-lg transition-colors">
-                        <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                        </svg>
-                        New Summary
-                    </a>
-                    <a href="/" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 rounded-lg transition-colors">
-                        <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
-                        </svg>
-                        Home
-                    </a>
-                </div>
-            </div>
+            </section>
+            <section aria-labelledby="facts-title">
+                <h2 id="facts-title" class="bi"><span lang="hi">विवरण</span><span class="en">Details</span></h2>
+                <table class="facts">
+                    <tr><th scope="row">Compression</th><td id="compression-ratio">–</td></tr>
+                    <tr><th scope="row">Processing time</th><td id="processing-time">–</td></tr>
+                    <tr><th scope="row">Language</th><td>{{ 'हिन्दी (Hindi)' if language == 'hindi' else 'English' }}</td></tr>
+                    <tr><th scope="row">Method</th><td id="method">–</td></tr>
+                </table>
+            </section>
         </div>
     </div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Summary Card -->
-        <div class="summary-card dark:summary-card-dark p-8 mb-8">
-            <div class="flex items-center justify-between mb-6">
-                <h2 class="text-3xl font-bold text-gray-800 dark:text-white">
-                    <i class="fas fa-file-alt text-blue-600 dark:text-blue-400 mr-3"></i>
-                    <span id="summary-title">{{ title }}</span>
-                </h2>
-                <div class="flex items-center space-x-2">
-                    <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full text-sm font-medium">
-                        {{ language.title() }}
-                    </span>
-                    <span class="px-3 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded-full text-sm font-medium">
-                        <i class="fas fa-check-circle mr-1"></i>Complete
-                    </span>
-                </div>
-            </div>
-
-            <!-- Summary Content -->
-            <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-6 mb-6">
-                <div class="summary-text text-gray-800 dark:text-gray-200" id="summary-content">
-
-                </div>
-            </div>
-            
-
-            <!-- Action Buttons -->
-            <div class="flex flex-wrap gap-4 mb-6">
-                <button onclick="copyToClipboard()" class="btn-primary text-white px-6 py-3 rounded-lg font-semibold">
-                    <i class="fas fa-copy mr-2"></i>Copy to Clipboard
-                </button>
-                <button onclick="exportAs('pdf')" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
-                    <i class="fas fa-file-pdf mr-2"></i>Export as PDF
-                </button>
-                <button onclick="exportAs('word')" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
-                    <i class="fas fa-file-word mr-2"></i>Export as Word
-                </button>
-                <button onclick="exportAs('markdown')" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
-                    <i class="fas fa-file-code mr-2"></i>Export as Markdown
-                </button>
-            </div>
-        </div>
-
-        <!-- Statistics and Analysis -->
-        <div class="grid lg:grid-cols-3 gap-8">
-            <!-- Summary Statistics -->
-            <div class="summary-card dark:summary-card-dark p-6">
-                <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">
-                    <i class="fas fa-chart-bar text-blue-600 dark:text-blue-400 mr-2"></i>
-                    Summary Statistics
-                </h3>
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-600 dark:text-gray-300">Summary Length:</span>
-                        <span class="font-semibold dark:text-white" id="summary-length">&ndash;</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-600 dark:text-gray-300">Compression Ratio:</span>
-                        <span class="font-semibold dark:text-white" id="compression-ratio">&ndash;</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-600 dark:text-gray-300">Processing Time:</span>
-                        <span class="font-semibold dark:text-white" id="processing-time">&ndash;</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-600 dark:text-gray-300">Language:</span>
-                        <span class="font-semibold text-purple-600 dark:text-purple-400">{{ language.title() }}</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quality Metrics -->
-            <div class="summary-card dark:summary-card-dark p-6">
-                <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">
-                    <i class="fas fa-star text-yellow-600 dark:text-yellow-400 mr-2"></i>
-                    Quality Metrics
-                </h3>
-                <div class="space-y-4">
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-gray-600 dark:text-gray-300">Readability:</span>
-                            <span class="font-semibold text-green-600 dark:text-green-400">Excellent</span>
-                        </div>
-                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                            <div class="bg-green-500 h-2 rounded-full" style="width: 85%"></div>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-gray-600 dark:text-gray-300">Coherence:</span>
-                            <span class="font-semibold text-green-600 dark:text-green-400">High</span>
-                        </div>
-                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                            <div class="bg-green-500 h-2 rounded-full" style="width: 90%"></div>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-gray-600 dark:text-gray-300">Completeness:</span>
-                            <span class="font-semibold text-blue-600 dark:text-blue-400">Good</span>
-                        </div>
-                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                            <div class="bg-blue-500 h-2 rounded-full" style="width: 75%"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Export Options -->
-            <div class="summary-card dark:summary-card-dark p-6">
-                <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">
-                    <i class="fas fa-download text-green-600 dark:text-green-400 mr-2"></i>
-                    Export Options
-                </h3>
-                <div class="space-y-3">
-                    <button onclick="exportAs('pdf')" class="w-full flex items-center justify-between p-3 bg-red-50 dark:bg-red-900 hover:bg-red-100 dark:hover:bg-red-800 rounded-lg transition-colors">
-                        <div class="flex items-center">
-                            <i class="fas fa-file-pdf text-red-600 dark:text-red-400 mr-3"></i>
-                            <span class="font-medium dark:text-white">PDF Document</span>
-                        </div>
-                        <i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i>
-                    </button>
-                    <button onclick="exportAs('word')" class="w-full flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900 hover:bg-blue-100 dark:hover:bg-blue-800 rounded-lg transition-colors">
-                        <div class="flex items-center">
-                            <i class="fas fa-file-word text-blue-600 dark:text-blue-400 mr-3"></i>
-                            <span class="font-medium dark:text-white">Word Document</span>
-                        </div>
-                        <i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i>
-                    </button>
-                    <button onclick="exportAs('markdown')" class="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors">
-                        <div class="flex items-center">
-                            <i class="fas fa-file-code text-gray-600 dark:text-gray-400 mr-3"></i>
-                            <span class="font-medium dark:text-white">Markdown File</span>
-                        </div>
-                        <i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i>
-                    </button>
-                    <button onclick="copyToClipboard()" class="w-full flex items-center justify-between p-3 bg-green-50 dark:bg-green-900 hover:bg-green-100 dark:hover:bg-green-800 rounded-lg transition-colors">
-                        <div class="flex items-center">
-                            <i class="fas fa-copy text-green-600 dark:text-green-400 mr-3"></i>
-                            <span class="font-medium dark:text-white">Copy to Clipboard</span>
-                        </div>
-                        <i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Additional Actions -->
-        <div class="mt-8 text-center">
-            <div class="inline-flex space-x-4">
-                <a href="/summarizer?language={{ language }}" class="btn-primary text-white px-8 py-3 rounded-lg font-semibold">
-                    <i class="fas fa-plus mr-2"></i>Create New Summary
-                </a>
-                <button onclick="shareSummary()" class="btn-secondary text-gray-800 dark:text-white px-8 py-3 rounded-lg font-semibold">
-                    <i class="fas fa-share mr-2"></i>Share Summary
-                </button>
-            </div>
-        </div>
+    <div class="empty" id="result-empty" hidden>
+        <h1 class="page-title">No summary to show</h1>
+        <p class="page-lede">Summaries are kept only in this browser tab. Create a new one to see it here.</p>
     </div>
+</div>
+{% endblock %}
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-[150%] transition-transform duration-300 z-50">
-        <div class="flex items-center">
-            <i class="fas fa-check-circle mr-2"></i>
-            <span id="toast-message">Action completed successfully!</span>
-        </div>
-    </div>
-
-    <script src="/static/theme.js"></script>
-    <script>
-        const LANGUAGE = {{ language|tojson }};
-        const EXPORT_EXT = { pdf: 'pdf', word: 'docx', markdown: 'md' };
-
-        // The summary is handed over from the dashboard via sessionStorage
-        let data = null;
-        try { data = JSON.parse(sessionStorage.getItem('lastSummary')); } catch (e) {}
-        if (!data || data.language !== LANGUAGE || !data.summary) data = null;
-
-        const summaryText = data ? data.summary : '';
-        const titleText = (data && data.title) || {{ title|tojson }};
-
-        document.getElementById('summary-title').textContent = titleText;
-        document.getElementById('summary-content').textContent =
-            summaryText || 'No summary found. Please create a new summary.';
-        if (data) {
-            document.getElementById('summary-length').textContent =
-                `${data.summary_length || summaryText.split(/\s+/).length} words`;
-            if (data.compression_ratio > 0) {
-                document.getElementById('compression-ratio').textContent = `1:${Math.round(1 / data.compression_ratio)}`;
-            }
-            if (data.processing_time != null) {
-                document.getElementById('processing-time').textContent = `${data.processing_time}s`;
-            }
+{% block scripts %}
+<script>
+    const LANGUAGE = {{ language|tojson }};
+    const EXPORT_EXT = { pdf: 'pdf', word: 'docx', markdown: 'md' };
+    const META = {
+        hindi: {
+            length: { short: 'छोटा', medium: 'मध्यम', long: 'विस्तृत', auto: 'स्वतः लंबाई का' },
+            source: { text: 'चिपकाए गए पाठ से', url: 'वेब लेख से', pdf: 'पीडीएफ़ से', youtube: 'YouTube वीडियो से' },
+            join: (len, src) => [len && `${len} सारांश`, src].filter(Boolean).join(', ')
+        },
+        english: {
+            length: { short: 'Short', medium: 'Medium', long: 'Long', auto: 'Auto-length' },
+            source: { text: 'from pasted text', url: 'from a web article', pdf: 'from a PDF', youtube: 'from a YouTube video' },
+            join: (len, src) => [len && `${len} summary`, src].filter(Boolean).join(' ')
         }
+    }[LANGUAGE];
+    const $ = id => document.getElementById(id);
 
-        async function copyToClipboard() {
-            if (!summaryText) return showToast('No content to copy!', 'error');
-            try {
-                await navigator.clipboard.writeText(summaryText);
-            } catch (e) {
-                // navigator.clipboard is unavailable on plain http:// - fall back to execCommand
-                const textArea = Object.assign(document.createElement('textarea'), { value: summaryText });
-                document.body.appendChild(textArea);
-                textArea.select();
-                const ok = document.execCommand('copy');
-                textArea.remove();
-                if (!ok) return showToast('Failed to copy to clipboard!', 'error');
+    // The summary is handed over from the dashboard via sessionStorage
+    let data = null;
+    try { data = JSON.parse(sessionStorage.getItem('lastSummary')); } catch (e) {}
+    if (!data || data.language !== LANGUAGE || !data.summary) data = null;
+
+    const summaryText = data ? data.summary : '';
+    const titleText = (data && data.title) || {{ title|tojson }};
+
+    if (!data) {
+        $('result-empty').hidden = false;
+    } else {
+        $('result-body').hidden = false;
+        $('summary-title').textContent = titleText;
+        // A generic fallback title ("Your text") stays small so the सारांश box leads the page
+        $('summary-title').classList.toggle('is-fallback', !!data.title_is_fallback);
+        document.title = `${titleText} · Summary · MultiLanguage AI Text Summarizer`;
+        $('summary-content').textContent = summaryText;
+
+        $('summary-meta').textContent = META.join(META.length[data.length], META.source[data.source]);
+
+        const original = data.original_length || 0;
+        const summaryWords = data.summary_length || summaryText.split(/\s+/).length;
+        $('original-length').textContent = original.toLocaleString();
+        $('summary-length').textContent = summaryWords.toLocaleString();
+        // Bars are drawn to the true word counts (original = full track)
+        if (original > 0) {
+            requestAnimationFrame(() => {
+                $('bar-original').style.width = '100%';
+                $('bar-summary').style.width = `${Math.max(0.5, Math.min(100, summaryWords / original * 100))}%`;
+            });
+        }
+        if (data.compression_ratio > 0) {
+            $('compression-ratio').textContent =
+                `1:${Math.round(1 / data.compression_ratio)} (${Math.round(data.compression_ratio * 100)}% of the original)`;
+        }
+        if (data.processing_time != null) {
+            $('processing-time').textContent = data.processing_time < 0.1 ? 'under 0.1 s' : `${data.processing_time} s`;
+        }
+        if (data.method) $('method').textContent = data.method === 't5' ? 'T5 neural model' : 'Extractive (key sentences)';
+    }
+
+    async function copyToClipboard() {
+        if (!summaryText) return showToast('Nothing to copy.', 'error');
+        try {
+            await navigator.clipboard.writeText(summaryText);
+        } catch (e) {
+            // navigator.clipboard is unavailable on plain http:// - fall back to execCommand
+            const textArea = Object.assign(document.createElement('textarea'), { value: summaryText });
+            document.body.appendChild(textArea);
+            textArea.select();
+            const ok = document.execCommand('copy');
+            textArea.remove();
+            if (!ok) return showToast('Copy failed. Select the text and copy it manually.', 'error');
+        }
+        showToast('Summary copied');
+    }
+
+    async function exportAs(kind) {
+        if (!summaryText) return showToast('Nothing to download.', 'error');
+        showToast('Preparing your file…');
+        try {
+            const response = await fetch(`/api/export/${kind}`, {
+                method: 'POST',
+                body: new URLSearchParams({ summary: summaryText, title: titleText, language: LANGUAGE })
+            });
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err.detail || `HTTP ${response.status}`);
             }
-            showToast('Summary copied to clipboard!');
+            const url = URL.createObjectURL(await response.blob());
+            const a = Object.assign(document.createElement('a'), {
+                href: url,
+                download: `${titleText.replace(/\s+/g, '_')}.${EXPORT_EXT[kind]}`
+            });
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Download started');
+        } catch (error) {
+            showToast('Download failed: ' + error.message, 'error');
         }
+    }
 
-        async function exportAs(kind) {
-            if (!summaryText) return showToast('No summary content available to export!', 'error');
-            showToast('Generating file...');
-            try {
-                const response = await fetch(`/api/export/${kind}`, {
-                    method: 'POST',
-                    body: new URLSearchParams({ summary: summaryText, title: titleText, language: LANGUAGE })
-                });
-                if (!response.ok) {
-                    const err = await response.json().catch(() => ({}));
-                    throw new Error(err.detail || `HTTP ${response.status}`);
-                }
-                const url = URL.createObjectURL(await response.blob());
-                const a = Object.assign(document.createElement('a'), {
-                    href: url,
-                    download: `${titleText.replace(/\s+/g, '_')}.${EXPORT_EXT[kind]}`
-                });
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                URL.revokeObjectURL(url);
-                showToast('Download started!');
-            } catch (error) {
-                showToast('Export failed: ' + error.message, 'error');
-            }
+    function shareSummary() {
+        if (navigator.share && summaryText) {
+            navigator.share({ title: titleText, text: summaryText }).catch(() => {});
+        } else {
+            copyToClipboard();
         }
-
-        function shareSummary() {
-            if (navigator.share && summaryText) {
-                navigator.share({ title: titleText, text: summaryText }).catch(() => {});
-            } else {
-                copyToClipboard();
-            }
-        }
-
-        function showToast(message, type = 'success') {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = message;
-            const color = type === 'error' ? 'bg-red-500' : 'bg-green-500';
-            toast.className = `fixed top-4 right-4 ${color} text-white px-6 py-3 rounded-lg shadow-lg transform transition-transform duration-300 z-50`;
-            clearTimeout(showToast.timer);
-            showToast.timer = setTimeout(() => toast.classList.add('translate-x-[150%]'), 3000);
-        }
-    </script>
-</body>
-</html>
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="{{ 'hi' if language == 'hindi' else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MultiLanguage AI Text Summarizer{% endblock %}</title>
+    <meta name="description" content="Summaries of Hindi and English writing from pasted text, web articles, PDFs and YouTube captions.">
+    <script>
+        (function () {
+            var theme;
+            try { theme = localStorage.getItem('theme'); } catch (e) {}
+            if (!theme) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/app.css">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Ctext x='16' y='23' font-size='18' font-family='sans-serif' font-weight='700' fill='white' text-anchor='middle'%3E%E0%A4%B8%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+    <header class="site-header">
+        <div class="wrap">
+            <a class="brand" href="/">
+                <span class="brand-mark" aria-hidden="true">स</span>
+                <span class="brand-name">MultiLanguage AI Text Summarizer</span>
+            </a>
+            <div class="header-tools">
+                {% if language %}
+                <nav class="lang-switch" aria-label="Summary language">
+                    <a href="/summarizer?language=hindi" lang="hi" {% if language == 'hindi' %}aria-current="page"{% endif %}>हिन्दी</a>
+                    <a href="/summarizer?language=english" lang="en" {% if language == 'english' %}aria-current="page"{% endif %}>English</a>
+                </nav>
+                {% endif %}
+                <button type="button" class="icon-btn theme-toggle" onclick="toggleTheme()" aria-label="Switch between light and dark theme">
+                    <svg class="icon i-moon" aria-hidden="true"><use href="/static/icons.svg#i-moon"></use></svg>
+                    <svg class="icon i-sun" aria-hidden="true"><use href="/static/icons.svg#i-sun"></use></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <p>Created by Jigyansh, ECE Undergraduate, Thapar Institute of Engineering Technology, Patiala</p>
+            <p>Hindi and English summaries from text, web pages, PDFs and YouTube captions.</p>
+        </div>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"><span id="toast-message"></span></div>
+
+    <script src="/static/theme.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

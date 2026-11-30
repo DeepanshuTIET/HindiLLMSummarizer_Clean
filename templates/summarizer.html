@@ -1,679 +1,341 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Summarizer Dashboard - MultiLanguage AI Text Summarizer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-        }
-    </script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <style>
-        .gradient-bg {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        .gradient-bg-dark {
-            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
-        }
-        .tab-active {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            color: white;
-        }
-        .tab-inactive {
-            background: white;
-            color: #6b7280;
-        }
-        .tab-inactive-dark {
-            background: #374151;
-            color: #d1d5db;
-        }
-        .input-card {
-            background: white;
-            border-radius: 1rem;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-        }
-        .input-card-dark {
-            background: #374151;
-            border-radius: 1rem;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            transition: all 0.3s ease;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(79, 172, 254, 0.4);
-        }
-        .loading-spinner {
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-        /* Dark mode styles */
-        .dark {
-            color-scheme: dark;
-        }
-        
-        /* Professional dark theme colors */
-        .dark .bg-white {
-            background-color: #1e1e2e;
-            border: 1px solid #2d2d44;
-        }
-        .dark .bg-gray-50 {
-            background-color: #2a2a3e;
-        }
-        .dark .bg-gray-100 {
-            background-color: #3a3a4e;
-        }
-        .dark .bg-gray-200 {
-            background-color: #4a4a5e;
-        }
-        .dark .bg-gray-800 {
-            background-color: #1a1a2e;
-        }
-        
-        /* Text colors for dark theme */
-        .dark .text-gray-900 {
-            color: #ffffff;
-        }
-        .dark .text-gray-800 {
-            color: #f8fafc;
-        }
-        .dark .text-gray-700 {
-            color: #e2e8f0;
-        }
-        .dark .text-gray-600 {
-            color: #cbd5e1;
-        }
-        .dark .text-gray-500 {
-            color: #94a3b8;
-        }
-        .dark .text-gray-400 {
-            color: #64748b;
-        }
-        
-        /* Border colors */
-        .dark .border-gray-200 {
-            border-color: #4a4a5e;
-        }
-        .dark .border-gray-300 {
-            border-color: #5a5a6e;
-        }
-        
-        /* Card styling */
-        .dark .input-card {
-            background-color: #1e1e2e;
-            border: 1px solid #2d2d44;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
-        }
-        .dark .input-card:hover {
-            border-color: #3b82f6;
-            box-shadow: 0 8px 25px -5px rgba(59, 130, 246, 0.2);
-        }
-        
-        /* Tab styling */
-        .dark .tab-inactive {
-            background-color: #2a2a3e;
-            color: #cbd5e1;
-            border: 1px solid #4a4a5e;
-        }
-        .dark .tab-inactive:hover {
-            background-color: #3a3a4e;
-            color: #ffffff;
-        }
-        
-        /* Button styling */
-        .dark .btn-primary {
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-            color: #ffffff;
-            border: 1px solid #2563eb;
-        }
-        .dark .btn-primary:hover {
-            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
-            box-shadow: 0 8px 25px -5px rgba(59, 130, 246, 0.4);
-        }
-        
-        .dark .btn-secondary {
-            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
-            color: #ffffff;
-            border: 1px solid #6b7280;
-        }
-        .dark .btn-secondary:hover {
-            background: linear-gradient(135deg, #4b5563 0%, #374151 100%);
-        }
-        
-        /* Special colors */
-        .dark .bg-blue-50 {
-            background-color: #1e3a8a;
-        }
-        .dark .border-blue-200 {
-            border-color: #3b82f6;
-        }
-        .dark .text-blue-800 {
-            color: #dbeafe;
-        }
-        .dark .bg-red-50 {
-            background-color: #7f1d1d;
-        }
-        .dark .border-red-200 {
-            border-color: #ef4444;
-        }
-        .dark .text-red-800 {
-            color: #fecaca;
-        }
-        
-        /* Enhanced shadows for dark theme */
-        .dark .shadow-lg {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
-        }
-        .dark .shadow-xl {
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
-        }
-        
-        /* Text area styling */
-        .dark textarea {
-            background-color: #2a2a3e;
-            border-color: #4a4a5e;
-            color: #e2e8f0;
-        }
-        .dark textarea:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-        }
-        .dark textarea::placeholder {
-            color: #64748b;
-        }
-        
-        /* Input styling */
-        .dark input {
-            background-color: #2a2a3e;
-            border-color: #4a4a5e;
-            color: #e2e8f0;
-        }
-        .dark input:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-        }
-        .dark input::placeholder {
-            color: #64748b;
-        }
-    </style>
-</head>
-<body class="gradient-bg min-h-screen" id="body">
-    <!-- Header -->
-    <div class="bg-white dark:bg-gray-800 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center py-4">
-                <div class="flex items-center">
-                    <i class="fas fa-brain text-3xl text-purple-600 mr-3"></i>
-                    <div>
-                        <h1 class="text-2xl font-bold text-gray-800 dark:text-white">MultiLanguage AI Text Summarizer</h1>
-                        <p class="text-sm text-gray-600 dark:text-gray-300">Language: <span class="font-semibold text-purple-600 dark:text-purple-400">{{ language.title() }}</span></p>
-                    </div>
-                </div>
-                <div class="flex items-center space-x-4">
-                    <button onclick="toggleTheme()" id="theme-toggle" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors" title="Toggle theme">
-                        <!-- Sun icon for dark mode -->
-                        <svg id="sun-icon" class="w-5 h-5 text-gray-600 dark:text-yellow-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                        </svg>
-                        <!-- Moon icon for light mode -->
-                        <svg id="moon-icon" class="w-5 h-5 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
-                        </svg>
-                    </button>
-                    <a href="/" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 rounded-lg transition-colors">
-                        <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
-                        </svg>
-                        Home
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
+{% extends "base.html" %}
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Input Type Tabs -->
-        <div class="mb-8">
-            <div class="flex flex-wrap gap-2 bg-white rounded-xl p-2 shadow-lg">
-                <button onclick="switchTab('text')" id="tab-text" class="tab-active px-6 py-3 rounded-lg font-medium transition-all">
-                    <i class="fas fa-keyboard mr-2"></i>Text
-                </button>
-                <button onclick="switchTab('url')" id="tab-url" class="tab-inactive px-6 py-3 rounded-lg font-medium transition-all">
-                    <i class="fas fa-link mr-2"></i>URL
-                </button>
-                <button onclick="switchTab('pdf')" id="tab-pdf" class="tab-inactive px-6 py-3 rounded-lg font-medium transition-all">
-                    <i class="fas fa-file-pdf mr-2"></i>PDF
-                </button>
-                <button onclick="switchTab('youtube')" id="tab-youtube" class="tab-inactive px-6 py-3 rounded-lg font-medium transition-all">
-                    <i class="fab fa-youtube mr-2"></i>YouTube
-                </button>
+{% block title %}{{ 'हिन्दी सारांश' if language == 'hindi' else 'English summary' }} · MultiLanguage AI Text Summarizer{% endblock %}
+
+{% block content %}
+<div class="wrap dash">
+    <section aria-labelledby="page-title">
+        <h1 id="page-title" class="page-title bi">
+            {% if language == 'hindi' %}<span lang="hi">हिन्दी सारांश</span><span class="en">Hindi summarizer</span>
+            {% else %}<span>English summarizer</span><span class="en" lang="hi">अंग्रेज़ी सारांश</span>{% endif %}
+        </h1>
+        <div class="step-head">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h2 class="bi"><span lang="hi">स्रोत चुनें</span><span class="en">Choose a source</span></h2>
+        </div>
+
+        <div class="step-body">
+        <div class="tabs" role="tablist" aria-label="Source">
+            <button type="button" class="tab" role="tab" id="tab-text" aria-controls="content-text" aria-selected="true" onclick="switchTab('text')">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-text"></use></svg>Text</button>
+            <button type="button" class="tab" role="tab" id="tab-url" aria-controls="content-url" aria-selected="false" tabindex="-1" onclick="switchTab('url')">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-link"></use></svg>Web article</button>
+            <button type="button" class="tab" role="tab" id="tab-pdf" aria-controls="content-pdf" aria-selected="false" tabindex="-1" onclick="switchTab('pdf')">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-file"></use></svg>PDF</button>
+            <button type="button" class="tab" role="tab" id="tab-youtube" aria-controls="content-youtube" aria-selected="false" tabindex="-1" onclick="switchTab('youtube')">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-play"></use></svg>YouTube</button>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="content-text" aria-labelledby="tab-text">
+            <label class="field-label" for="text-input">{{ 'Hindi text' if language == 'hindi' else 'English text' }}, up to 1,200 words</label>
+            <textarea id="text-input" class="textarea" {% if language == 'hindi' %}lang="hi"{% endif %}
+                placeholder="{{ 'यहाँ पाठ लिखें या चिपकाएँ…' if language == 'hindi' else 'Paste or type the text to summarize…' }}"></textarea>
+            <div class="field-meta">
+                <span id="word-count">0 / 1,200 words</span>
+                <span id="char-count">0 characters</span>
             </div>
         </div>
 
-        <!-- Main Content -->
-        <div class="grid lg:grid-cols-3 gap-8">
-            <!-- Input Section -->
-            <div class="lg:col-span-2">
-                <div class="input-card dark:input-card-dark p-8">
-                    <!-- Text Input Tab -->
-                    <div id="content-text" class="tab-content">
-                        <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6">
-                            <i class="fas fa-keyboard text-blue-600 dark:text-blue-400 mr-2"></i>
-                            Manual Text Input
-                        </h2>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">
-                                    Enter your text (Maximum 1,200 words)
-                                </label>
-                                <textarea 
-                                    id="text-input" 
-                                    rows="12" 
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                                    placeholder="Type or paste your text here..."
-                                ></textarea>
-                                <div class="flex justify-between items-center mt-2">
-                                    <span id="word-count" class="text-sm text-gray-500">Words: 0/1,200</span>
-                                    <span id="char-count" class="text-sm text-gray-500">Characters: 0</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- URL Input Tab -->
-                    <div id="content-url" class="tab-content hidden">
-                        <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6">
-                            <i class="fas fa-link text-green-600 dark:text-green-400 mr-2"></i>
-                            URL Article Extraction
-                        </h2>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">
-                                    Paste the article URL
-                                </label>
-                                <input 
-                                    type="url" 
-                                    id="url-input" 
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                                    placeholder="https://example.com/article"
-                                />
-                            </div>
-                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                                <div class="flex items-start">
-                                    <i class="fas fa-info-circle text-blue-600 mt-1 mr-3"></i>
-                                    <div class="text-sm text-blue-800">
-                                        <p class="font-medium mb-1">Supported URLs:</p>
-                                        <ul class="list-disc list-inside space-y-1">
-                                            <li>News articles and blog posts</li>
-                                            <li>Wikipedia pages</li>
-                                            <li>Most text-based web content</li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- PDF Input Tab -->
-                    <div id="content-pdf" class="tab-content hidden">
-                        <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6">
-                            <i class="fas fa-file-pdf text-red-600 dark:text-red-400 mr-2"></i>
-                            PDF Document Upload
-                        </h2>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">
-                                    Upload PDF file (Maximum 15 pages)
-                                </label>
-                                <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors">
-                                    <input type="file" id="pdf-input" accept=".pdf" class="hidden" />
-                                    <label for="pdf-input" class="cursor-pointer">
-                                        <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
-                                        <p class="text-lg font-medium text-gray-700 mb-2">Click to upload PDF</p>
-                                        <p class="text-sm text-gray-500">or drag and drop your file here</p>
-                                    </label>
-                                </div>
-                                <div id="pdf-info" class="mt-4 hidden">
-                                    <div class="bg-gray-50 rounded-lg p-4">
-                                        <div class="flex items-center justify-between">
-                                            <div>
-                                                <p class="font-medium text-gray-800" id="pdf-name"></p>
-                                                <p class="text-sm text-gray-600" id="pdf-size"></p>
-                                            </div>
-                                            <button onclick="clearPDF()" class="text-red-600 hover:text-red-800">
-                                                <i class="fas fa-times"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- YouTube Input Tab -->
-                    <div id="content-youtube" class="tab-content hidden">
-                        <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6">
-                            <i class="fab fa-youtube text-red-600 dark:text-red-400 mr-2"></i>
-                            YouTube Video Processing
-                        </h2>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">
-                                    Paste YouTube video URL
-                                </label>
-                                <input 
-                                    type="url" 
-                                    id="youtube-input" 
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                                    placeholder="https://www.youtube.com/watch?v=..."
-                                />
-                            </div>
-                            <div class="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
-                                <div class="flex items-start">
-                                    <i class="fas fa-info-circle text-blue-600 dark:text-blue-400 mt-1 mr-3"></i>
-                                    <div class="text-sm text-blue-800 dark:text-blue-200">
-                                        <p class="font-medium mb-1">How to use YouTube processing:</p>
-                                        <ul class="list-disc list-inside space-y-1">
-                                            <li>Only videos with captions/transcripts can be processed</li>
-                                            <li>Try popular videos or educational content (more likely to have captions)</li>
-                                            <li>If a video doesn't work, try the Text or URL input options instead</li>
-                                            <li>Make sure the video is public and not age-restricted</li>
-                                            <li><strong>Tip:</strong> Look for videos with the "CC" (closed captions) icon</li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4 mt-4">
-                                <div class="flex items-start">
-                                    <i class="fas fa-exclamation-triangle text-yellow-600 dark:text-yellow-400 mt-1 mr-3"></i>
-                                    <div class="text-sm text-yellow-800 dark:text-yellow-200">
-                                        <p class="font-medium mb-1">If you get an error:</p>
-                                        <p>Don't worry! You can still summarize content by copying the video's description or using the Text input option instead.</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Summary Length Selection -->
-                    <div class="mt-8 pt-6 border-t border-gray-200">
-                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Summary Length</h3>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                            <label class="flex items-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                                <input type="radio" name="summary-length" value="short" class="mr-3" checked>
-                                <div>
-                                    <div class="font-medium text-gray-800">Short</div>
-                                    <div class="text-sm text-gray-500">~50 words</div>
-                                </div>
-                            </label>
-                            <label class="flex items-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                                <input type="radio" name="summary-length" value="medium" class="mr-3">
-                                <div>
-                                    <div class="font-medium text-gray-800">Medium</div>
-                                    <div class="text-sm text-gray-500">~100 words</div>
-                                </div>
-                            </label>
-                            <label class="flex items-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                                <input type="radio" name="summary-length" value="long" class="mr-3">
-                                <div>
-                                    <div class="font-medium text-gray-800">Long</div>
-                                    <div class="text-sm text-gray-500">~200 words</div>
-                                </div>
-                            </label>
-                            <label class="flex items-center p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                                <input type="radio" name="summary-length" value="auto" class="mr-3">
-                                <div>
-                                    <div class="font-medium text-gray-800">Auto</div>
-                                    <div class="text-sm text-gray-500">AI decides</div>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Submit Button -->
-                    <div class="mt-8">
-                        <button 
-                            onclick="processInput()" 
-                            id="submit-btn"
-                            class="w-full btn-primary text-white px-8 py-4 rounded-lg font-semibold text-lg"
-                        >
-                            <i class="fas fa-magic mr-2"></i>
-                            Generate Summary
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Sidebar -->
-            <div class="space-y-6">
-                <!-- Language Info -->
-                <div class="input-card dark:input-card-dark p-6">
-                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">
-                        <i class="fas fa-language text-purple-600 dark:text-purple-400 mr-2"></i>
-                        Language Settings
-                    </h3>
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600">Current Language:</span>
-                            <span class="font-semibold text-purple-600">{{ language.title() }}</span>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600">Model Status:</span>
-                            <span class="text-green-600 font-semibold">Ready</span>
-                        </div>
-                        <a href="/" class="block text-center text-blue-600 hover:text-blue-800 text-sm">
-                            <i class="fas fa-edit mr-1"></i>Change Language
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Processing Stats -->
-                <div class="input-card dark:input-card-dark p-6">
-                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">
-                        <i class="fas fa-chart-bar text-blue-600 dark:text-blue-400 mr-2"></i>
-                        Processing Stats
-                    </h3>
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600">Documents Processed:</span>
-                            <span class="font-semibold" id="doc-count">0</span>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600">Total Words:</span>
-                            <span class="font-semibold" id="word-count-total">0</span>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-gray-600">Avg. Processing Time:</span>
-                            <span class="font-semibold" id="avg-time">0s</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Quick Tips -->
-                <div class="input-card dark:input-card-dark p-6">
-                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">
-                        <i class="fas fa-lightbulb text-yellow-600 dark:text-yellow-400 mr-2"></i>
-                        Quick Tips
-                    </h3>
-                    <div class="space-y-3 text-sm text-gray-600">
-                        <div class="flex items-start">
-                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span>For best results, use clear, well-structured text</span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span>PDFs work best with text-based content</span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span>YouTube videos need captions/transcripts</span>
-                        </div>
-                    </div>
-                </div>
+        <div class="tab-content" role="tabpanel" id="content-url" aria-labelledby="tab-url" hidden>
+            <label class="field-label" for="url-input">Article address</label>
+            <input id="url-input" class="input" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/article">
+            <div class="hint">
+                Works best with news stories, blog posts and Wikipedia pages. The article text is extracted from the page; menus and ads are skipped.
             </div>
         </div>
-    </div>
 
-    <!-- Loading Modal -->
-    <div id="loading-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
-            <div class="text-center">
-                <div class="loading-spinner rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <h3 class="text-lg font-semibold text-gray-800 mb-2">Processing Your Request</h3>
-                <p id="loading-text" class="text-gray-600">Please wait while we process your content...</p>
-                <div class="mt-4 bg-gray-200 rounded-full h-2">
-                    <div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
-                </div>
+        <div class="tab-content" role="tabpanel" id="content-pdf" aria-labelledby="tab-pdf" hidden>
+            <span class="field-label" id="pdf-label">PDF file</span>
+            <label class="drop" id="pdf-drop" for="pdf-input">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-upload"></use></svg>
+                <strong>Choose a PDF</strong>
+                <span class="muted">or drop it here · up to 10 MB · first 15 pages are read</span>
+            </label>
+            <input type="file" id="pdf-input" accept=".pdf,application/pdf" class="visually-hidden" aria-labelledby="pdf-label">
+            <div class="file-row" id="pdf-info" hidden>
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-file"></use></svg>
+                <span class="name" id="pdf-name"></span>
+                <span class="size" id="pdf-size"></span>
+                <button type="button" class="icon-btn" onclick="clearPDF()" aria-label="Remove selected PDF">
+                    <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-x"></use></svg>
+                </button>
+            </div>
+            <p class="hint">Scanned PDFs (images of pages) have no text to read, so they can't be summarized.</p>
+        </div>
+
+        <div class="tab-content" role="tabpanel" id="content-youtube" aria-labelledby="tab-youtube" hidden>
+            <label class="field-label" for="youtube-input">YouTube video link</label>
+            <input id="youtube-input" class="input" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+            <div class="hint">
+                The summary is made from the video's captions, so:
+                <ul>
+                    <li>the video must have captions (look for the CC button);</li>
+                    <li>it must be public and not age-restricted;</li>
+                    <li>if it fails, paste the description or transcript into the Text tab instead.</li>
+                </ul>
             </div>
         </div>
-    </div>
+        </div>
+    </section>
 
-    <script src="/static/theme.js"></script>
-    <script>
-        const LANGUAGE = {{ language|tojson }};
-        const MAX_WORDS = 1200;
-        const MAX_PDF_MB = 10;
-        let currentTab = 'text';
+    <aside class="side" aria-label="Options">
+        <div class="side-block">
+            <div class="step-head">
+                <span class="step-num" aria-hidden="true">2</span>
+                <h2 class="bi"><span lang="hi">लंबाई</span><span class="en">Length</span></h2>
+            </div>
+            <fieldset class="lengths step-body">
+                <legend class="visually-hidden">Summary length</legend>
+                <label class="length"><input type="radio" name="summary-length" value="short" checked><span><b>Short</b><small>about 50 words</small></span></label>
+                <label class="length"><input type="radio" name="summary-length" value="medium"><span><b>Medium</b><small>about 100 words</small></span></label>
+                <label class="length"><input type="radio" name="summary-length" value="long"><span><b>Long</b><small>about 200 words</small></span></label>
+                <label class="length"><input type="radio" name="summary-length" value="auto"><span><b>Auto</b><small>from input length</small></span></label>
+            </fieldset>
+        </div>
 
-        document.getElementById('text-input').addEventListener('input', updateWordCount);
-        document.getElementById('pdf-input').addEventListener('change', handlePDFUpload);
-        updateWordCount();
+        <div class="side-block">
+            <div class="step-head">
+                <span class="step-num" aria-hidden="true">3</span>
+                <h2 class="bi"><span lang="hi">बनाएँ</span><span class="en">Generate</span></h2>
+            </div>
+            <div class="step-body">
+            <button type="button" id="submit-btn" class="btn btn-primary btn-block" onclick="processInput()">
+                {{ 'सारांश बनाएँ' if language == 'hindi' else 'Generate summary' }}
+            </button>
+            <p class="status" id="status" aria-live="polite"></p>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+            </div>
+        </div>
 
-        function switchTab(tab) {
-            document.querySelectorAll('[id^="tab-"]').forEach(btn => {
-                btn.className = btn.className.replace('tab-active', 'tab-inactive');
-            });
-            const active = document.getElementById(`tab-${tab}`);
-            active.className = active.className.replace('tab-inactive', 'tab-active');
-            document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
-            document.getElementById(`content-${tab}`).classList.remove('hidden');
-            currentTab = tab;
+        <div class="side-block">
+            <table class="facts step-body">
+                <caption class="visually-hidden">Service status and this session</caption>
+                <tr><th scope="row">Model</th><td id="model-status"><span class="dot"></span>Checking…</td></tr>
+                <tr><th scope="row">Summaries this session</th><td id="doc-count">0</td></tr>
+                <tr><th scope="row">Words read</th><td id="word-count-total">0</td></tr>
+                <tr><th scope="row">Average time</th><td id="avg-time">–</td></tr>
+            </table>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const LANGUAGE = {{ language|tojson }};
+    const MAX_WORDS = 1200;
+    const MAX_PDF_MB = 10;
+    const TABS = ['text', 'url', 'pdf', 'youtube'];
+    let currentTab = 'text';
+
+    const $ = id => document.getElementById(id);
+
+    $('text-input').addEventListener('input', updateWordCount);
+    $('pdf-input').addEventListener('change', () => showPDF($('pdf-input').files[0]));
+    document.querySelector('.tabs').addEventListener('keydown', event => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        const next = TABS[(TABS.indexOf(currentTab) + step + TABS.length) % TABS.length];
+        switchTab(next);
+        $(`tab-${next}`).focus();
+    });
+
+    // Drag and drop onto the PDF zone
+    const drop = $('pdf-drop');
+    ['dragenter', 'dragover'].forEach(type => drop.addEventListener(type, event => {
+        event.preventDefault();
+        drop.classList.add('is-over');
+    }));
+    ['dragleave', 'drop'].forEach(type => drop.addEventListener(type, () => drop.classList.remove('is-over')));
+    drop.addEventListener('drop', event => {
+        event.preventDefault();
+        const file = event.dataTransfer.files[0];
+        if (!file) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        $('pdf-input').files = transfer.files;
+        showPDF(file);
+    });
+
+    updateWordCount();
+    renderSessionStats();
+    checkModel();
+
+    // Coming back with the browser's Back button restores this page from cache mid-"Working…"
+    const SUBMIT_LABEL = $('submit-btn').innerHTML;
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        $('submit-btn').disabled = false;
+        $('submit-btn').innerHTML = SUBMIT_LABEL;
+        $('status').textContent = '';
+        renderSessionStats();
+    });
+
+    function switchTab(tab) {
+        TABS.forEach(name => {
+            const selected = name === tab;
+            $(`tab-${name}`).setAttribute('aria-selected', selected);
+            $(`tab-${name}`).tabIndex = selected ? 0 : -1;
+            $(`content-${name}`).hidden = !selected;
+        });
+        currentTab = tab;
+        hideError();
+    }
+
+    function countWords(text) {
+        return text.trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    function updateWordCount() {
+        const text = $('text-input').value;
+        const words = countWords(text);
+        const wordCount = $('word-count');
+        wordCount.textContent = `${words.toLocaleString()} / 1,200 words`;
+        wordCount.classList.toggle('over', words > MAX_WORDS);
+        $('char-count').textContent = `${text.length.toLocaleString()} characters`;
+    }
+
+    function showPDF(file) {
+        if (!file) return;
+        $('pdf-name').textContent = file.name;
+        $('pdf-size').textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+        $('pdf-info').hidden = false;
+        hideError();
+    }
+
+    function clearPDF() {
+        $('pdf-input').value = '';
+        $('pdf-info').hidden = true;
+    }
+
+    async function checkModel() {
+        const cell = $('model-status');
+        try {
+            const health = await (await fetch('/health')).json();
+            cell.innerHTML = health.model_status === 'loaded'
+                ? '<span class="dot ok"></span>Ready'
+                : '<span class="dot wait"></span>Loading, first run is slower';
+        } catch (e) {
+            cell.innerHTML = '<span class="dot"></span>Unreachable';
         }
+    }
 
-        function countWords(text) {
-            return text.trim().split(/\s+/).filter(Boolean).length;
+    function readSessionStats() {
+        try { return JSON.parse(sessionStorage.getItem('sessionStats')) || { documents: 0, words: 0, time: 0 }; }
+        catch (e) { return { documents: 0, words: 0, time: 0 }; }
+    }
+
+    function renderSessionStats() {
+        const stats = readSessionStats();
+        $('doc-count').textContent = stats.documents;
+        $('word-count-total').textContent = stats.words.toLocaleString();
+        const avg = stats.documents ? stats.time / stats.documents : null;
+        $('avg-time').textContent = avg === null ? '–' : avg < 0.1 ? 'under 0.1 s' : `${avg.toFixed(1)} s`;
+    }
+
+    function recordSessionStats(result) {
+        const stats = readSessionStats();
+        stats.documents += 1;
+        stats.words += result.original_length || 0;
+        stats.time += result.processing_time || 0;
+        try { sessionStorage.setItem('sessionStats', JSON.stringify(stats)); } catch (e) {}
+    }
+
+    function showError(message) {
+        $('form-error').textContent = message;
+        $('form-error').hidden = false;
+    }
+
+    function hideError() {
+        $('form-error').hidden = true;
+    }
+
+    // Returns an error message, or '' when the current tab's input is valid
+    function validateInput() {
+        if (currentTab === 'text') {
+            const text = $('text-input').value;
+            if (!text.trim()) return 'Enter some text to summarize.';
+            if (countWords(text) > MAX_WORDS) return 'The text is over 1,200 words. Shorten it, or upload it as a PDF.';
+        } else if (currentTab === 'url') {
+            if (!$('url-input').value.trim()) return 'Enter the address of an article.';
+        } else if (currentTab === 'pdf') {
+            const file = $('pdf-input').files[0];
+            if (!file) return 'Choose a PDF file.';
+            if (file.size > MAX_PDF_MB * 1024 * 1024) return `That PDF is larger than ${MAX_PDF_MB} MB.`;
+        } else if (currentTab === 'youtube') {
+            const url = $('youtube-input').value.trim();
+            if (!url) return 'Enter a YouTube link.';
+            if (!url.includes('youtube.com') && !url.includes('youtu.be')) return 'That is not a YouTube link (youtube.com or youtu.be).';
         }
+        return '';
+    }
 
-        function updateWordCount() {
-            const text = document.getElementById('text-input').value;
-            const words = countWords(text);
-            const wordCount = document.getElementById('word-count');
-            wordCount.textContent = `Words: ${words}/1,200`;
-            wordCount.className = words > MAX_WORDS ? 'text-sm text-red-500' : 'text-sm text-gray-500';
-            document.getElementById('char-count').textContent = `Characters: ${text.length}`;
+    // POST JSON (plain object) or multipart (FormData); throws Error with a readable message
+    async function callApi(path, body) {
+        const options = body instanceof FormData
+            ? { method: 'POST', body }
+            : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+        const response = await fetch(path, options);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join('; ') : data.detail;
+            throw new Error(detail || `Server error (HTTP ${response.status}). Please try again.`);
         }
+        return data;
+    }
 
-        function handlePDFUpload(event) {
-            const file = event.target.files[0];
-            if (file) {
-                document.getElementById('pdf-name').textContent = file.name;
-                document.getElementById('pdf-size').textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
-                document.getElementById('pdf-info').classList.remove('hidden');
-            }
+    function buildRequest(summaryLength) {
+        if (currentTab === 'pdf') {
+            const formData = new FormData();
+            formData.append('file', $('pdf-input').files[0]);
+            formData.append('language', LANGUAGE);
+            formData.append('summary_length', summaryLength);
+            return ['/api/summarize/pdf', formData];
         }
+        const body = { language: LANGUAGE, summary_length: summaryLength };
+        if (currentTab === 'text') body.text = $('text-input').value;
+        if (currentTab === 'url') body.url = $('url-input').value.trim();
+        if (currentTab === 'youtube') body.url = $('youtube-input').value.trim();
+        return [`/api/summarize/${currentTab}`, body];
+    }
 
-        function clearPDF() {
-            document.getElementById('pdf-input').value = '';
-            document.getElementById('pdf-info').classList.add('hidden');
+    async function processInput() {
+        hideError();
+        const error = validateInput();
+        if (error) return showError(error);
+
+        const submitBtn = $('submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Working…';
+        $('status').innerHTML = '<span class="working">Reading and summarizing.</span> Long English text and YouTube videos can take up to 30 seconds.';
+
+        try {
+            const summaryLength = document.querySelector('input[name="summary-length"]:checked').value;
+            const result = await callApi(...buildRequest(summaryLength));
+            recordSessionStats(result);
+
+            // Summary goes through sessionStorage (URLs are too short for long summaries)
+            const title = result.title || result.filename || (LANGUAGE === 'hindi' ? 'आपका पाठ' : 'Your text');
+            sessionStorage.setItem('lastSummary', JSON.stringify({
+                summary: result.summary,
+                title: title,
+                title_is_fallback: !(result.title || result.filename),
+                language: LANGUAGE,
+                source: currentTab,
+                length: summaryLength,
+                original_length: result.original_length || 0,
+                summary_length: result.summary_length || 0,
+                compression_ratio: result.compression_ratio || 0,
+                processing_time: result.processing_time ?? null,
+                method: result.method || null
+            }));
+            window.location.href = `/result?${new URLSearchParams({ title, language: LANGUAGE })}`;
+        } catch (err) {
+            showError(err.message);
+            $('status').textContent = '';
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = SUBMIT_LABEL;
         }
-
-        // Returns an error message, or '' when the current tab's input is valid
-        function validateInput() {
-            if (currentTab === 'text') {
-                const text = document.getElementById('text-input').value;
-                if (!text.trim()) return 'Please enter some text to summarize.';
-                if (countWords(text) > MAX_WORDS) return 'Text exceeds 1,200 words. Please shorten your text.';
-            } else if (currentTab === 'url') {
-                if (!document.getElementById('url-input').value.trim()) return 'Please enter a URL.';
-            } else if (currentTab === 'pdf') {
-                const file = document.getElementById('pdf-input').files[0];
-                if (!file) return 'Please select a PDF file.';
-                if (file.size > MAX_PDF_MB * 1024 * 1024) return `PDF is too large (maximum ${MAX_PDF_MB} MB).`;
-            } else if (currentTab === 'youtube') {
-                const url = document.getElementById('youtube-input').value.trim();
-                if (!url) return 'Please enter a YouTube URL.';
-                if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
-                    return 'Please enter a valid YouTube URL (youtube.com or youtu.be)';
-                }
-            }
-            return '';
-        }
-
-        // POST JSON (plain object) or multipart (FormData); throws Error with a readable message
-        async function callApi(path, body) {
-            const options = body instanceof FormData
-                ? { method: 'POST', body }
-                : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-            const response = await fetch(path, options);
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join('; ') : data.detail;
-                throw new Error(detail || `Server error (HTTP ${response.status}). Please try again.`);
-            }
-            return data;
-        }
-
-        function buildRequest(summaryLength) {
-            if (currentTab === 'pdf') {
-                const formData = new FormData();
-                formData.append('file', document.getElementById('pdf-input').files[0]);
-                formData.append('language', LANGUAGE);
-                formData.append('summary_length', summaryLength);
-                return ['/api/summarize/pdf', formData];
-            }
-            const body = { language: LANGUAGE, summary_length: summaryLength };
-            if (currentTab === 'text') body.text = document.getElementById('text-input').value;
-            if (currentTab === 'url') body.url = document.getElementById('url-input').value.trim();
-            if (currentTab === 'youtube') body.url = document.getElementById('youtube-input').value.trim();
-            return [`/api/summarize/${currentTab}`, body];
-        }
-
-        async function processInput() {
-            const error = validateInput();
-            if (error) {
-                alert(error);
-                return;
-            }
-
-            const submitBtn = document.getElementById('submit-btn');
-            const loadingModal = document.getElementById('loading-modal');
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Processing...';
-            loadingModal.classList.remove('hidden');
-
-            try {
-                const summaryLength = document.querySelector('input[name="summary-length"]:checked').value;
-                const result = await callApi(...buildRequest(summaryLength));
-
-                // Summary goes through sessionStorage (URLs are too short for long summaries)
-                const title = result.title || 'Summary';
-                sessionStorage.setItem('lastSummary', JSON.stringify({
-                    summary: result.summary,
-                    title: title,
-                    language: LANGUAGE,
-                    original_length: result.original_length || 0,
-                    summary_length: result.summary_length || 0,
-                    compression_ratio: result.compression_ratio || 0,
-                    processing_time: result.processing_time ?? null
-                }));
-                window.location.href = `/result?${new URLSearchParams({ title, language: LANGUAGE })}`;
-            } catch (error) {
-                alert(`Error: ${error.message}`);
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-magic mr-2"></i>Generate Summary';
-                loadingModal.classList.add('hidden');
-            }
-        }
-    </script>
-</body>
-</html>
+    }
+</script>
+{% endblock %}
