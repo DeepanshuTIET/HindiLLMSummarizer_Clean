@@ -245,6 +245,8 @@ Tests stub out torch/transformers when they are not installed, so they run witho
 
 This project is deployed on **Render** (production environment).
 
+> **Vercel / serverless is not supported.** PyTorch + transformers (~3 GB with CUDA libraries) exceed serverless function size limits. Deploy on Render using `render.yaml` (Dashboard > New > Blueprint, point it at this repo).
+
 ### Deployment Details
 - **Platform**: Render
 - **Type**: Web Service
@@ -255,6 +257,7 @@ This project is deployed on **Render** (production environment).
 ### Deployment Configuration Files
 - `render.yaml` - Render deployment configuration
 - `Procfile` - Process definition for Render
+- `.python-version` - Pins Python 3.11 (several ML dependencies have no Python 3.12 wheels)
 
 ## 📝 License
 
