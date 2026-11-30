@@ -32,9 +32,9 @@ Watch comprehensive demo videos showcasing all features:
 - **Copy to Clipboard**: Easy sharing functionality
 
 ### 🎨 User Interface
-- **Modern Design**: Clean, responsive interface with TailwindCSS
+- **Bilingual Design**: Hindi-first, bilingual interface set in Mukta (Devanagari + Latin), responsive down to phone width
 - **Dark/Light Theme**: Toggle between themes with persistent preferences
-- **Professional UI/UX**: Smooth animations and intuitive navigation
+- **Clear Flow**: Three numbered steps (source, length, generate); errors shown inline next to the button
 - **Mobile Responsive**: Works seamlessly on all devices
 
 ### 🚀 Technical Features
@@ -59,11 +59,14 @@ MultiLanguage-AI-Text-Summarizer/
 │       ├── pdf_utils.py         # PDF processing
 │       └── youtube_utils.py     # YouTube processing
 ├── templates/                    # HTML templates
+│   ├── base.html                # Shared layout (header, footer)
 │   ├── index.html               # Language selection
 │   ├── summarizer.html          # Main dashboard
 │   └── result.html              # Results display
 ├── static/                       # Static assets
-│   └── styles.css               # Custom CSS
+│   ├── app.css                  # Design tokens + all page styles
+│   ├── theme.js                 # Light/dark toggle, toast
+│   └── icons.svg                # SVG icon sprite
 ├── fonts/                        # Font files
 │   └── NotoSansDevanagari-Regular.ttf
 ├── demo/                         # Demo videos and documentation
@@ -122,7 +125,7 @@ python main.py
 
 ### Font Support
 - Hindi fonts are located in `fonts/NotoSansDevanagari-Regular.ttf`
-- Automatic fallback to Arial if Hindi font not found
+- Hindi PDF export uses this font with HarfBuzz text shaping (`uharfbuzz`) so matras and conjuncts render correctly
 
 ## 🎨 Theme Customization
 
@@ -179,10 +182,10 @@ All API endpoints return JSON responses with the following structure:
 - **Intelligent Fallback**: Robust error handling and alternative methods
 
 ### Frontend Technologies
-- **TailwindCSS**: Utility-first CSS framework
+- **Plain CSS**: One stylesheet with design tokens (no CSS framework, no build step)
 - **JavaScript**: Vanilla JS for interactivity
 - **Responsive Design**: Mobile-first approach
-- **Theme System**: CSS custom properties for theming
+- **Theme System**: CSS custom properties; follows the OS light/dark setting until toggled
 
 ## 🚀 Performance (NLP Optimized)
 
@@ -197,7 +200,8 @@ All API endpoints return JSON responses with the following structure:
 
 - **Input Validation**: All inputs are validated and sanitized
 - **File Type Validation**: Only allowed file types are processed
-- **Size Limits**: PDF files limited to 15 pages
+- **Size Limits**: PDF uploads up to 10 MB (first 15 pages are summarized), text up to 50,000 characters
+- **URL Fetching**: Private/loopback addresses are rejected
 - **Error Handling**: Secure error messages without exposing internals
 
 ## 🎯 Development
@@ -224,6 +228,13 @@ pip install -r requirements.txt
 python main.py
 ```
 
+### Running Tests
+```bash
+pip install pytest "httpx<0.28"
+python -m pytest tests -q
+```
+Tests stub out torch/transformers when they are not installed, so they run without downloading the T5 model.
+
 ### Code Structure
 - **Modular Design**: Clear separation of concerns
 - **Type Hints**: Full type annotation for better code quality
@@ -233,6 +244,8 @@ python main.py
 ## 🚀 Deployment
 
 This project is deployed on **Render** (production environment).
+
+> **Vercel / serverless is not supported.** PyTorch + transformers (~3 GB with CUDA libraries) exceed serverless function size limits. Deploy on Render using `render.yaml` (Dashboard > New > Blueprint, point it at this repo).
 
 ### Deployment Details
 - **Platform**: Render
@@ -244,7 +257,7 @@ This project is deployed on **Render** (production environment).
 ### Deployment Configuration Files
 - `render.yaml` - Render deployment configuration
 - `Procfile` - Process definition for Render
-- `start.sh` - Production startup script
+- `.python-version` - Pins Python 3.11 (several ML dependencies have no Python 3.12 wheels)
 
 ## 📝 License
 

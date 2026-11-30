@@ -67,11 +67,9 @@ models/
 # Render specific
 .render/
 
-# Test files
-test_*.py
-*test*.py
-*test*.txt
+# Test output
 test_report.txt
+.pytest_cache/
 
 # Model cache
 model_cache/
