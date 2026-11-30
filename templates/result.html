@@ -47,6 +47,7 @@
         .summary-text {
             line-height: 1.8;
             font-size: 1.1rem;
+            white-space: pre-line;
         }
         .metric-card {
             background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
@@ -197,7 +198,7 @@
             <div class="flex items-center justify-between mb-6">
                 <h2 class="text-3xl font-bold text-gray-800 dark:text-white">
                     <i class="fas fa-file-alt text-blue-600 dark:text-blue-400 mr-3"></i>
-                    {{ title }}
+                    <span id="summary-title">{{ title }}</span>
                 </h2>
                 <div class="flex items-center space-x-2">
                     <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full text-sm font-medium">
@@ -212,71 +213,23 @@
             <!-- Summary Content -->
             <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-6 mb-6">
                 <div class="summary-text text-gray-800 dark:text-gray-200" id="summary-content">
-                    {{ summary }}
+
                 </div>
             </div>
             
-            <script>
-                // Retrieve summary from sessionStorage (avoids URL length limits)
-                (function() {
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const expectedLanguage = urlParams.get('language') || '{{ language }}';
-                    
-                    try {
-                        const storedData = sessionStorage.getItem('lastSummary');
-                        if (storedData) {
-                            const summaryData = JSON.parse(storedData);
-                            // Use stored data if language matches
-                            if (summaryData.language === expectedLanguage || 
-                                summaryData.language.toLowerCase() === expectedLanguage.toLowerCase()) {
-                                // Update summary content
-                                const summaryElement = document.getElementById('summary-content');
-                                if (summaryElement) {
-                                    summaryElement.textContent = summaryData.summary;
-                                    console.log('Loaded summary from sessionStorage (length: ' + summaryData.summary.length + ' chars)');
-                                }
-                                
-                                // Update title if different
-                                const titleFromUrl = urlParams.get('title') || '{{ title }}';
-                                if (summaryData.title && summaryData.title !== titleFromUrl && summaryData.title !== 'Summary') {
-                                    const titleElement = document.querySelector('h2');
-                                    if (titleElement) {
-                                        titleElement.innerHTML = '<i class="fas fa-file-alt text-blue-600 dark:text-blue-400 mr-3"></i>' + summaryData.title;
-                                    }
-                                }
-                                
-                                // Update statistics if available
-                                if (summaryData.summary_length) {
-                                    const summaryLengthEl = document.getElementById('summary-length');
-                                    if (summaryLengthEl) {
-                                        summaryLengthEl.textContent = summaryData.summary_length + ' words';
-                                    }
-                                }
-                            } else {
-                                console.log('Language mismatch - using URL summary');
-                            }
-                        } else {
-                            console.log('No data in sessionStorage - using URL summary');
-                        }
-                    } catch (e) {
-                        console.error('Error loading from sessionStorage:', e);
-                        console.log('Falling back to URL summary');
-                    }
-                })();
-            </script>
 
             <!-- Action Buttons -->
             <div class="flex flex-wrap gap-4 mb-6">
                 <button onclick="copyToClipboard()" class="btn-primary text-white px-6 py-3 rounded-lg font-semibold">
                     <i class="fas fa-copy mr-2"></i>Copy to Clipboard
                 </button>
-                <button onclick="exportPDF()" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
+                <button onclick="exportAs('pdf')" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
                     <i class="fas fa-file-pdf mr-2"></i>Export as PDF
                 </button>
-                <button onclick="exportWord()" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
+                <button onclick="exportAs('word')" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
                     <i class="fas fa-file-word mr-2"></i>Export as Word
                 </button>
-                <button onclick="exportMarkdown()" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
+                <button onclick="exportAs('markdown')" class="btn-secondary text-gray-800 px-6 py-3 rounded-lg font-semibold">
                     <i class="fas fa-file-code mr-2"></i>Export as Markdown
                 </button>
             </div>
@@ -293,15 +246,15 @@
                 <div class="space-y-4">
                     <div class="flex items-center justify-between">
                         <span class="text-gray-600 dark:text-gray-300">Summary Length:</span>
-                        <span class="font-semibold dark:text-white" id="summary-length">{{ summary.split()|length }} words</span>
+                        <span class="font-semibold dark:text-white" id="summary-length">&ndash;</span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-gray-600 dark:text-gray-300">Compression Ratio:</span>
-                        <span class="font-semibold dark:text-white" id="compression-ratio">1:5</span>
+                        <span class="font-semibold dark:text-white" id="compression-ratio">&ndash;</span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-gray-600 dark:text-gray-300">Processing Time:</span>
-                        <span class="font-semibold dark:text-white" id="processing-time">2.3s</span>
+                        <span class="font-semibold dark:text-white" id="processing-time">&ndash;</span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-gray-600 dark:text-gray-300">Language:</span>
@@ -354,21 +307,21 @@
                     Export Options
                 </h3>
                 <div class="space-y-3">
-                    <button onclick="exportPDF()" class="w-full flex items-center justify-between p-3 bg-red-50 dark:bg-red-900 hover:bg-red-100 dark:hover:bg-red-800 rounded-lg transition-colors">
+                    <button onclick="exportAs('pdf')" class="w-full flex items-center justify-between p-3 bg-red-50 dark:bg-red-900 hover:bg-red-100 dark:hover:bg-red-800 rounded-lg transition-colors">
                         <div class="flex items-center">
                             <i class="fas fa-file-pdf text-red-600 dark:text-red-400 mr-3"></i>
                             <span class="font-medium dark:text-white">PDF Document</span>
                         </div>
                         <i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i>
                     </button>
-                    <button onclick="exportWord()" class="w-full flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900 hover:bg-blue-100 dark:hover:bg-blue-800 rounded-lg transition-colors">
+                    <button onclick="exportAs('word')" class="w-full flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900 hover:bg-blue-100 dark:hover:bg-blue-800 rounded-lg transition-colors">
                         <div class="flex items-center">
                             <i class="fas fa-file-word text-blue-600 dark:text-blue-400 mr-3"></i>
                             <span class="font-medium dark:text-white">Word Document</span>
                         </div>
                         <i class="fas fa-arrow-right text-gray-400 dark:text-gray-500"></i>
                     </button>
-                    <button onclick="exportMarkdown()" class="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors">
+                    <button onclick="exportAs('markdown')" class="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors">
                         <div class="flex items-center">
                             <i class="fas fa-file-code text-gray-600 dark:text-gray-400 mr-3"></i>
                             <span class="font-medium dark:text-white">Markdown File</span>
@@ -400,491 +353,99 @@
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50">
+    <div id="toast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-[150%] transition-transform duration-300 z-50">
         <div class="flex items-center">
             <i class="fas fa-check-circle mr-2"></i>
             <span id="toast-message">Action completed successfully!</span>
         </div>
     </div>
 
+    <script src="/static/theme.js"></script>
     <script>
-        // Immediate theme check - run as soon as script loads
-        (function() {
-            const savedTheme = localStorage.getItem('theme');
-            const language = '{{ language }}';
-            console.log(`Immediate theme check - Language: ${language}, saved theme: ${savedTheme}`);
-            
-            // Force remove any existing theme classes first
-            document.body.classList.remove('dark', 'gradient-bg', 'gradient-bg-dark');
-            
-            if (savedTheme === 'dark') {
-                // Apply dark theme immediately
-                document.documentElement.classList.add('dark');
-                document.body.classList.add('dark');
-                document.body.classList.remove('gradient-bg');
-                document.body.classList.add('gradient-bg-dark');
-                console.log(`Immediate dark theme applied for ${language}`);
-            } else {
-                // Apply light theme immediately
-                document.documentElement.classList.remove('dark');
-                document.body.classList.remove('dark');
-                document.body.classList.remove('gradient-bg-dark');
-                document.body.classList.add('gradient-bg');
-                console.log(`Immediate light theme applied for ${language}`);
-            }
-        })();
+        const LANGUAGE = {{ language|tojson }};
+        const EXPORT_EXT = { pdf: 'pdf', word: 'docx', markdown: 'md' };
 
-        function toggleTheme() {
-            const body = document.getElementById('body');
-            const sunIcon = document.getElementById('sun-icon');
-            const moonIcon = document.getElementById('moon-icon');
-            
-            if (!body || !sunIcon || !moonIcon) {
-                console.error('Theme toggle elements not found');
-                return;
+        // The summary is handed over from the dashboard via sessionStorage
+        let data = null;
+        try { data = JSON.parse(sessionStorage.getItem('lastSummary')); } catch (e) {}
+        if (!data || data.language !== LANGUAGE || !data.summary) data = null;
+
+        const summaryText = data ? data.summary : '';
+        const titleText = (data && data.title) || {{ title|tojson }};
+
+        document.getElementById('summary-title').textContent = titleText;
+        document.getElementById('summary-content').textContent =
+            summaryText || 'No summary found. Please create a new summary.';
+        if (data) {
+            document.getElementById('summary-length').textContent =
+                `${data.summary_length || summaryText.split(/\s+/).length} words`;
+            if (data.compression_ratio > 0) {
+                document.getElementById('compression-ratio').textContent = `1:${Math.round(1 / data.compression_ratio)}`;
             }
-            
-            // Toggle dark class on body
-            body.classList.toggle('dark');
-            
-            // Toggle background gradient
-            if (body.classList.contains('dark')) {
-                body.classList.remove('gradient-bg');
-                body.classList.add('gradient-bg-dark');
-                // Show sun icon (for switching to light mode)
-                sunIcon.classList.remove('hidden');
-                moonIcon.classList.add('hidden');
-                // Store preference
-                localStorage.setItem('theme', 'dark');
-                console.log('Switched to dark mode');
-            } else {
-                body.classList.remove('gradient-bg-dark');
-                body.classList.add('gradient-bg');
-                // Show moon icon (for switching to dark mode)
-                sunIcon.classList.add('hidden');
-                moonIcon.classList.remove('hidden');
-                // Store preference
-                localStorage.setItem('theme', 'light');
-                console.log('Switched to light mode');
+            if (data.processing_time != null) {
+                document.getElementById('processing-time').textContent = `${data.processing_time}s`;
             }
         }
 
-        // Initialize theme on page load
-        function initializeTheme() {
-            const savedTheme = localStorage.getItem('theme');
-            const body = document.getElementById('body');
-            const sunIcon = document.getElementById('sun-icon');
-            const moonIcon = document.getElementById('moon-icon');
-            const language = '{{ language }}';
-            
-            console.log(`Initializing theme for ${language}, saved theme: ${savedTheme}`);
-            
-            if (!body) {
-                console.error('Body element not found during theme initialization');
-                return;
-            }
-            
-            if (!sunIcon || !moonIcon) {
-                console.warn('Theme toggle icons not found, but continuing with theme initialization');
-            }
-            
-            // Force remove any existing theme classes first
-            body.classList.remove('dark', 'gradient-bg', 'gradient-bg-dark');
-            
-            if (savedTheme === 'dark') {
-                body.classList.add('dark');
-                body.classList.add('gradient-bg-dark');
-                if (sunIcon && moonIcon) {
-                    sunIcon.classList.remove('hidden');
-                    moonIcon.classList.add('hidden');
-                }
-                console.log(`Applied dark mode theme for ${language}`);
-            } else {
-                body.classList.add('gradient-bg');
-                if (sunIcon && moonIcon) {
-                    sunIcon.classList.add('hidden');
-                    moonIcon.classList.remove('hidden');
-                }
-                console.log(`Applied light mode theme for ${language}`);
-            }
-        }
-
-        function copyToClipboard() {
+        async function copyToClipboard() {
+            if (!summaryText) return showToast('No content to copy!', 'error');
             try {
-                console.log('Copy to clipboard function called');
-                let summaryText = document.getElementById('summary-content').textContent;
-                
-                // Fallback: try to get from sessionStorage if element is empty
-                if (!summaryText || summaryText.trim().length < 10) {
-                    try {
-                        const storedData = sessionStorage.getItem('lastSummary');
-                        if (storedData) {
-                            const summaryData = JSON.parse(storedData);
-                            summaryText = summaryData.summary;
-                            console.log('Retrieved summary from sessionStorage for clipboard');
-                        }
-                    } catch (e) {
-                        console.error('Error getting summary from sessionStorage:', e);
-                    }
-                }
-                
-                console.log('Summary text length:', summaryText ? summaryText.length : 0);
-                
-                if (!summaryText || summaryText.trim() === '') {
-                    console.log('No content to copy');
-                    showToast('No content to copy!', 'error');
-                    return;
-                }
-                
-                if (navigator.clipboard && window.isSecureContext) {
-                    console.log('Using modern clipboard API');
-                    // Modern clipboard API
-                    navigator.clipboard.writeText(summaryText).then(() => {
-                        console.log('Clipboard API success');
-                        showToast('Summary copied to clipboard!');
-                    }).catch((err) => {
-                        console.error('Clipboard API failed:', err);
-                        fallbackCopyToClipboard(summaryText);
-                    });
-                } else {
-                    console.log('Using fallback clipboard method');
-                    // Fallback for older browsers or non-secure contexts
-                    fallbackCopyToClipboard(summaryText);
-                }
-            } catch (error) {
-                console.error('Copy to clipboard error:', error);
-                showToast('Failed to copy to clipboard!', 'error');
-            }
-        }
-        
-        function fallbackCopyToClipboard(text) {
-            try {
-                const textArea = document.createElement('textarea');
-                textArea.value = text;
-                textArea.style.position = 'fixed';
-                textArea.style.left = '-999999px';
-                textArea.style.top = '-999999px';
+                await navigator.clipboard.writeText(summaryText);
+            } catch (e) {
+                // navigator.clipboard is unavailable on plain http:// - fall back to execCommand
+                const textArea = Object.assign(document.createElement('textarea'), { value: summaryText });
                 document.body.appendChild(textArea);
-                textArea.focus();
                 textArea.select();
-                
-                const successful = document.execCommand('copy');
-                document.body.removeChild(textArea);
-                
-                if (successful) {
-                    showToast('Summary copied to clipboard!');
-                } else {
-                    throw new Error('execCommand failed');
-                }
-            } catch (err) {
-                console.error('Fallback copy failed:', err);
-                showToast('Failed to copy to clipboard!', 'error');
+                const ok = document.execCommand('copy');
+                textArea.remove();
+                if (!ok) return showToast('Failed to copy to clipboard!', 'error');
             }
+            showToast('Summary copied to clipboard!');
         }
 
-        async function exportPDF() {
+        async function exportAs(kind) {
+            if (!summaryText) return showToast('No summary content available to export!', 'error');
+            showToast('Generating file...');
             try {
-                console.log('PDF export function called');
-                showToast('Generating PDF...');
-                // Get the summary content from the page
-                let summaryContent = document.getElementById('summary-content').textContent;
-                
-                // Fallback: try to get from sessionStorage if element is empty
-                if (!summaryContent || summaryContent.trim().length < 10) {
-                    try {
-                        const storedData = sessionStorage.getItem('lastSummary');
-                        if (storedData) {
-                            const summaryData = JSON.parse(storedData);
-                            summaryContent = summaryData.summary;
-                            console.log('Retrieved summary from sessionStorage for PDF export');
-                        }
-                    } catch (e) {
-                        console.error('Error getting summary from sessionStorage:', e);
-                    }
-                }
-                
-                if (!summaryContent || summaryContent.trim().length < 10) {
-                    showToast('No summary content available to export!', 'error');
-                    return;
-                }
-                
-                const title = '{{ title }}';
-                const language = '{{ language }}';
-                
-                console.log('PDF export data:', {
-                    summaryLength: summaryContent ? summaryContent.length : 0,
-                    title: title,
-                    language: language
-                });
-                
-                const response = await fetch('/api/export/pdf', {
+                const response = await fetch(`/api/export/${kind}`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: new URLSearchParams({
-                        summary: summaryContent,
-                        title: title,
-                        language: language
-                    })
+                    body: new URLSearchParams({ summary: summaryText, title: titleText, language: LANGUAGE })
                 });
-                
-                console.log('PDF export response status:', response.status);
-                
-                if (response.ok) {
-                    const blob = await response.blob();
-                    console.log('PDF blob size:', blob.size);
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = title.replace(/\s+/g, '_') + '.pdf';
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    window.URL.revokeObjectURL(url);
-                    showToast('PDF downloaded successfully!');
-                } else {
-                    const errorText = await response.text();
-                    console.error('PDF export failed:', response.status, errorText);
-                    throw new Error('Failed to generate PDF: ' + errorText);
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.detail || `HTTP ${response.status}`);
                 }
-            } catch (error) {
-                console.error('PDF export error:', error);
-                showToast('Failed to export PDF: ' + error.message, 'error');
-            }
-        }
-
-        async function exportWord() {
-            try {
-                showToast('Generating Word document...');
-                // Get the summary content from the page
-                let summaryContent = document.getElementById('summary-content').textContent;
-                
-                // Fallback: try to get from sessionStorage if element is empty
-                if (!summaryContent || summaryContent.trim().length < 10) {
-                    try {
-                        const storedData = sessionStorage.getItem('lastSummary');
-                        if (storedData) {
-                            const summaryData = JSON.parse(storedData);
-                            summaryContent = summaryData.summary;
-                            console.log('Retrieved summary from sessionStorage for Word export');
-                        }
-                    } catch (e) {
-                        console.error('Error getting summary from sessionStorage:', e);
-                    }
-                }
-                
-                if (!summaryContent || summaryContent.trim().length < 10) {
-                    showToast('No summary content available to export!', 'error');
-                    return;
-                }
-                
-                const title = '{{ title }}';
-                const language = '{{ language }}';
-                
-                const response = await fetch('/api/export/word', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: new URLSearchParams({
-                        summary: summaryContent,
-                        title: title,
-                        language: language
-                    })
+                const url = URL.createObjectURL(await response.blob());
+                const a = Object.assign(document.createElement('a'), {
+                    href: url,
+                    download: `${titleText.replace(/\s+/g, '_')}.${EXPORT_EXT[kind]}`
                 });
-                
-                if (response.ok) {
-                    const blob = await response.blob();
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = title.replace(/\s+/g, '_') + '.docx';
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    window.URL.revokeObjectURL(url);
-                    showToast('Word document downloaded successfully!');
-                } else {
-                    const errorText = await response.text();
-                    throw new Error('Failed to generate Word document: ' + errorText);
-                }
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showToast('Download started!');
             } catch (error) {
-                console.error('Word export error:', error);
-                showToast('Error generating Word document: ' + error.message, 'error');
-            }
-        }
-
-        async function exportMarkdown() {
-            try {
-                showToast('Generating Markdown file...');
-                // Get the summary content from the page
-                let summaryContent = document.getElementById('summary-content').textContent;
-                
-                // Fallback: try to get from sessionStorage if element is empty
-                if (!summaryContent || summaryContent.trim().length < 10) {
-                    try {
-                        const storedData = sessionStorage.getItem('lastSummary');
-                        if (storedData) {
-                            const summaryData = JSON.parse(storedData);
-                            summaryContent = summaryData.summary;
-                            console.log('Retrieved summary from sessionStorage for Markdown export');
-                        }
-                    } catch (e) {
-                        console.error('Error getting summary from sessionStorage:', e);
-                    }
-                }
-                
-                if (!summaryContent || summaryContent.trim().length < 10) {
-                    showToast('No summary content available to export!', 'error');
-                    return;
-                }
-                
-                const title = '{{ title }}';
-                const language = '{{ language }}';
-                
-                const response = await fetch('/api/export/markdown', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: new URLSearchParams({
-                        summary: summaryContent,
-                        title: title,
-                        language: language
-                    })
-                });
-                
-                if (response.ok) {
-                    const blob = await response.blob();
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = title.replace(/\s+/g, '_') + '.md';
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    window.URL.revokeObjectURL(url);
-                    showToast('Markdown file downloaded successfully!');
-                } else {
-                    const errorText = await response.text();
-                    throw new Error('Failed to generate Markdown file: ' + errorText);
-                }
-            } catch (error) {
-                console.error('Markdown export error:', error);
-                showToast('Error generating Markdown file: ' + error.message, 'error');
+                showToast('Export failed: ' + error.message, 'error');
             }
         }
 
         function shareSummary() {
-            if (navigator.share) {
-                navigator.share({
-                    title: '{{ title }}',
-                    text: '{{ summary[:100] }}...',
-                    url: window.location.href
-                });
+            if (navigator.share && summaryText) {
+                navigator.share({ title: titleText, text: summaryText }).catch(() => {});
             } else {
                 copyToClipboard();
-                showToast('Summary copied to clipboard for sharing!');
             }
         }
 
         function showToast(message, type = 'success') {
             const toast = document.getElementById('toast');
-            const toastMessage = document.getElementById('toast-message');
-            
-            // Update message
-            toastMessage.textContent = message;
-            
-            // Update styling based on type
-            if (type === 'error') {
-                toast.className = 'fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50';
-            } else {
-                toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50';
-            }
-            
-            // Show toast
-            toast.classList.remove('translate-x-full');
-            
-            setTimeout(() => {
-                toast.classList.add('translate-x-full');
-            }, 3000);
+            document.getElementById('toast-message').textContent = message;
+            const color = type === 'error' ? 'bg-red-500' : 'bg-green-500';
+            toast.className = `fixed top-4 right-4 ${color} text-white px-6 py-3 rounded-lg shadow-lg transform transition-transform duration-300 z-50`;
+            clearTimeout(showToast.timer);
+            showToast.timer = setTimeout(() => toast.classList.add('translate-x-[150%]'), 3000);
         }
-
-
-        // Theme monitoring - less aggressive enforcement
-        function enforceTheme() {
-            const savedTheme = localStorage.getItem('theme');
-            const isDark = document.body.classList.contains('dark');
-            const language = '{{ language }}';
-            
-            // Only log if there's a mismatch to reduce console spam
-            if ((savedTheme === 'dark' && !isDark) || (savedTheme === 'light' && isDark)) {
-                console.log(`Theme enforcement check - Language: ${language}, Saved: ${savedTheme}, Current: ${isDark ? 'dark' : 'light'}`);
-            }
-            
-            // Only apply theme if there's a clear mismatch
-            if (savedTheme === 'dark' && !isDark) {
-                console.log(`Enforcing dark theme for ${language} result page`);
-                document.body.classList.add('dark');
-                document.body.classList.remove('gradient-bg');
-                document.body.classList.add('gradient-bg-dark');
-                
-                // Update theme toggle icons
-                const sunIcon = document.getElementById('sun-icon');
-                const moonIcon = document.getElementById('moon-icon');
-                if (sunIcon && moonIcon) {
-                    sunIcon.classList.remove('hidden');
-                    moonIcon.classList.add('hidden');
-                }
-            } else if (savedTheme === 'light' && isDark) {
-                console.log(`Enforcing light theme for ${language} result page`);
-                document.body.classList.remove('dark');
-                document.body.classList.remove('gradient-bg-dark');
-                document.body.classList.add('gradient-bg');
-                
-                // Update theme toggle icons
-                const sunIcon = document.getElementById('sun-icon');
-                const moonIcon = document.getElementById('moon-icon');
-                if (sunIcon && moonIcon) {
-                    sunIcon.classList.add('hidden');
-                    moonIcon.classList.remove('hidden');
-                }
-            } else if (!savedTheme) {
-                // Default to light theme if no preference is saved
-                console.log(`No theme preference found for ${language} result page, defaulting to light theme`);
-                localStorage.setItem('theme', 'light');
-                document.body.classList.remove('dark');
-                document.body.classList.remove('gradient-bg-dark');
-                document.body.classList.add('gradient-bg');
-                
-                // Update theme toggle icons
-                const sunIcon = document.getElementById('sun-icon');
-                const moonIcon = document.getElementById('moon-icon');
-                if (sunIcon && moonIcon) {
-                    sunIcon.classList.add('hidden');
-                    moonIcon.classList.remove('hidden');
-                }
-            }
-        }
-
-        // Initialize page
-        document.addEventListener('DOMContentLoaded', function() {
-            // Initialize theme FIRST
-            initializeTheme();
-            
-            // Light theme monitoring - check less frequently
-            setInterval(enforceTheme, 5000);
-            
-            // Double-check theme after a short delay
-            setTimeout(() => {
-                enforceTheme();
-            }, 200);
-            
-            // Calculate and display statistics
-            const summaryText = '{{ summary }}';
-            const wordCount = summaryText.split(/\s+/).length;
-            document.getElementById('summary-length').textContent = `${wordCount} words`;
-            
-            // Simulate processing time (in real app, this would come from the API)
-            document.getElementById('processing-time').textContent = '2.3s';
-            document.getElementById('compression-ratio').textContent = '1:5';
-        });
     </script>
 </body>
 </html>
-

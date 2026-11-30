@@ -264,6 +264,7 @@
         </div>
     </div>
 
+    <script src="/static/theme.js"></script>
     <script>
         function selectLanguage(language) {
             // Add loading state
@@ -289,75 +290,6 @@
                 window.location.href = `/summarizer?language=${language}`;
             }, 1500);
         }
-
-        function toggleTheme() {
-            const body = document.getElementById('body');
-            const sunIcon = document.getElementById('sun-icon');
-            const moonIcon = document.getElementById('moon-icon');
-            
-            if (!body || !sunIcon || !moonIcon) {
-                console.error('Theme toggle elements not found');
-                return;
-            }
-            
-            // Toggle dark class on body
-            body.classList.toggle('dark');
-            
-            // Toggle background gradient
-            if (body.classList.contains('dark')) {
-                body.classList.remove('gradient-bg');
-                body.classList.add('gradient-bg-dark');
-                // Show sun icon (for switching to light mode)
-                sunIcon.classList.remove('hidden');
-                moonIcon.classList.add('hidden');
-                // Store preference
-                localStorage.setItem('theme', 'dark');
-                console.log('Switched to dark mode');
-            } else {
-                body.classList.remove('gradient-bg-dark');
-                body.classList.add('gradient-bg');
-                // Show moon icon (for switching to dark mode)
-                sunIcon.classList.add('hidden');
-                moonIcon.classList.remove('hidden');
-                // Store preference
-                localStorage.setItem('theme', 'light');
-                console.log('Switched to light mode');
-            }
-        }
-
-        // Initialize theme on page load
-        function initializeTheme() {
-            const savedTheme = localStorage.getItem('theme');
-            const body = document.getElementById('body');
-            const sunIcon = document.getElementById('sun-icon');
-            const moonIcon = document.getElementById('moon-icon');
-            
-            if (!body || !sunIcon || !moonIcon) {
-                console.error('Theme elements not found during initialization');
-                return;
-            }
-            
-            if (savedTheme === 'dark') {
-                body.classList.add('dark');
-                body.classList.remove('gradient-bg');
-                body.classList.add('gradient-bg-dark');
-                sunIcon.classList.remove('hidden');
-                moonIcon.classList.add('hidden');
-                console.log('Initialized dark mode');
-            } else {
-                body.classList.remove('dark');
-                body.classList.remove('gradient-bg-dark');
-                body.classList.add('gradient-bg');
-                sunIcon.classList.add('hidden');
-                moonIcon.classList.remove('hidden');
-                console.log('Initialized light mode');
-            }
-        }
-
-        // Initialize theme when page loads
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeTheme();
-        });
     </script>
 </body>
 </html>

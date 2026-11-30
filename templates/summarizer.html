@@ -11,7 +11,6 @@
         }
     </script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <script src="https://unpkg.com/heroicons@2.0.18/24/outline/index.js" type="module"></script>
     <style>
         .gradient-bg {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -538,107 +537,39 @@
         </div>
     </div>
 
+    <script src="/static/theme.js"></script>
     <script>
+        const LANGUAGE = {{ language|tojson }};
+        const MAX_WORDS = 1200;
+        const MAX_PDF_MB = 10;
         let currentTab = 'text';
-        let processingStats = {
-            documents: 0,
-            words: 0,
-            totalTime: 0
-        };
 
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeTheme();
-            updateWordCount();
-            document.getElementById('text-input').addEventListener('input', updateWordCount);
-            document.getElementById('pdf-input').addEventListener('change', handlePDFUpload);
-            
-            // Start theme monitoring with less aggressive frequency
-            setInterval(enforceTheme, 5000);
-            
-            // Double-check theme after a short delay
-            setTimeout(() => {
-                enforceTheme();
-            }, 200);
-        });
+        document.getElementById('text-input').addEventListener('input', updateWordCount);
+        document.getElementById('pdf-input').addEventListener('change', handlePDFUpload);
+        updateWordCount();
 
         function switchTab(tab) {
-            console.log(`Switching to ${tab} tab, current theme: ${localStorage.getItem('theme')}`);
-            
-            // Preserve current theme state before switching
-            const currentTheme = localStorage.getItem('theme');
-            const isCurrentlyDark = document.body.classList.contains('dark');
-            const language = '{{ language }}';
-            
-            console.log(`Theme state before ${tab} switch - Language: ${language}, Theme: ${currentTheme}, Dark: ${isCurrentlyDark}`);
-            
-            // Update tab buttons
             document.querySelectorAll('[id^="tab-"]').forEach(btn => {
                 btn.className = btn.className.replace('tab-active', 'tab-inactive');
             });
-            document.getElementById(`tab-${tab}`).className = document.getElementById(`tab-${tab}`).className.replace('tab-inactive', 'tab-active');
-
-            // Update content
-            document.querySelectorAll('.tab-content').forEach(content => {
-                content.classList.add('hidden');
-            });
+            const active = document.getElementById(`tab-${tab}`);
+            active.className = active.className.replace('tab-inactive', 'tab-active');
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
             document.getElementById(`content-${tab}`).classList.remove('hidden');
-
             currentTab = tab;
-            
-            // Check theme consistency after tab switch (less aggressive)
-            setTimeout(() => {
-                const savedTheme = localStorage.getItem('theme');
-                const isDark = document.body.classList.contains('dark');
-                
-                // Only apply theme if there's a mismatch
-                if ((savedTheme === 'dark' && !isDark) || (savedTheme === 'light' && isDark)) {
-                    console.log(`Theme mismatch after ${tab} tab switch - Language: ${language}, Saved: ${savedTheme}, Current: ${isDark ? 'dark' : 'light'}`);
-                    
-                    if (savedTheme === 'dark') {
-                        console.log(`Applying dark theme after ${tab} tab switch for ${language}`);
-                        document.body.classList.add('dark');
-                        document.body.classList.remove('gradient-bg');
-                        document.body.classList.add('gradient-bg-dark');
-                        
-                        // Update theme toggle icons
-                        const sunIcon = document.getElementById('sun-icon');
-                        const moonIcon = document.getElementById('moon-icon');
-                        if (sunIcon && moonIcon) {
-                            sunIcon.classList.remove('hidden');
-                            moonIcon.classList.add('hidden');
-                        }
-                    } else if (savedTheme === 'light') {
-                        console.log(`Applying light theme after ${tab} tab switch for ${language}`);
-                        document.body.classList.remove('dark');
-                        document.body.classList.remove('gradient-bg-dark');
-                        document.body.classList.add('gradient-bg');
-                        
-                        // Update theme toggle icons
-                        const sunIcon = document.getElementById('sun-icon');
-                        const moonIcon = document.getElementById('moon-icon');
-                        if (sunIcon && moonIcon) {
-                            sunIcon.classList.add('hidden');
-                            moonIcon.classList.remove('hidden');
-                        }
-                    }
-                }
-            }, 50);
+        }
+
+        function countWords(text) {
+            return text.trim().split(/\s+/).filter(Boolean).length;
         }
 
         function updateWordCount() {
             const text = document.getElementById('text-input').value;
-            const words = text.trim().split(/\s+/).filter(word => word.length > 0).length;
-            const chars = text.length;
-            
-            document.getElementById('word-count').textContent = `Words: ${words}/1,200`;
-            document.getElementById('char-count').textContent = `Characters: ${chars}`;
-            
-            if (words > 1200) {
-                document.getElementById('word-count').className = 'text-sm text-red-500';
-            } else {
-                document.getElementById('word-count').className = 'text-sm text-gray-500';
-            }
+            const words = countWords(text);
+            const wordCount = document.getElementById('word-count');
+            wordCount.textContent = `Words: ${words}/1,200`;
+            wordCount.className = words > MAX_WORDS ? 'text-sm text-red-500' : 'text-sm text-gray-500';
+            document.getElementById('char-count').textContent = `Characters: ${text.length}`;
         }
 
         function handlePDFUpload(event) {
@@ -655,384 +586,94 @@
             document.getElementById('pdf-info').classList.add('hidden');
         }
 
-        async function processInput() {
-            const submitBtn = document.getElementById('submit-btn');
-            const loadingModal = document.getElementById('loading-modal');
-            const loadingText = document.getElementById('loading-text');
-            const progressBar = document.getElementById('progress-bar');
+        // Returns an error message, or '' when the current tab's input is valid
+        function validateInput() {
+            if (currentTab === 'text') {
+                const text = document.getElementById('text-input').value;
+                if (!text.trim()) return 'Please enter some text to summarize.';
+                if (countWords(text) > MAX_WORDS) return 'Text exceeds 1,200 words. Please shorten your text.';
+            } else if (currentTab === 'url') {
+                if (!document.getElementById('url-input').value.trim()) return 'Please enter a URL.';
+            } else if (currentTab === 'pdf') {
+                const file = document.getElementById('pdf-input').files[0];
+                if (!file) return 'Please select a PDF file.';
+                if (file.size > MAX_PDF_MB * 1024 * 1024) return `PDF is too large (maximum ${MAX_PDF_MB} MB).`;
+            } else if (currentTab === 'youtube') {
+                const url = document.getElementById('youtube-input').value.trim();
+                if (!url) return 'Please enter a YouTube URL.';
+                if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+                    return 'Please enter a valid YouTube URL (youtube.com or youtu.be)';
+                }
+            }
+            return '';
+        }
 
-            // Validate input
-            if (!validateInput()) {
+        // POST JSON (plain object) or multipart (FormData); throws Error with a readable message
+        async function callApi(path, body) {
+            const options = body instanceof FormData
+                ? { method: 'POST', body }
+                : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+            const response = await fetch(path, options);
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join('; ') : data.detail;
+                throw new Error(detail || `Server error (HTTP ${response.status}). Please try again.`);
+            }
+            return data;
+        }
+
+        function buildRequest(summaryLength) {
+            if (currentTab === 'pdf') {
+                const formData = new FormData();
+                formData.append('file', document.getElementById('pdf-input').files[0]);
+                formData.append('language', LANGUAGE);
+                formData.append('summary_length', summaryLength);
+                return ['/api/summarize/pdf', formData];
+            }
+            const body = { language: LANGUAGE, summary_length: summaryLength };
+            if (currentTab === 'text') body.text = document.getElementById('text-input').value;
+            if (currentTab === 'url') body.url = document.getElementById('url-input').value.trim();
+            if (currentTab === 'youtube') body.url = document.getElementById('youtube-input').value.trim();
+            return [`/api/summarize/${currentTab}`, body];
+        }
+
+        async function processInput() {
+            const error = validateInput();
+            if (error) {
+                alert(error);
                 return;
             }
 
-            // Show loading
+            const submitBtn = document.getElementById('submit-btn');
+            const loadingModal = document.getElementById('loading-modal');
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Processing...';
             loadingModal.classList.remove('hidden');
 
             try {
-                let result;
                 const summaryLength = document.querySelector('input[name="summary-length"]:checked').value;
-                
-                console.log(`Processing input - Tab: ${currentTab}, Language: {{ language }}, Summary Length: ${summaryLength}`);
+                const result = await callApi(...buildRequest(summaryLength));
 
-                if (currentTab === 'text') {
-                    result = await processText(summaryLength);
-                } else if (currentTab === 'url') {
-                    result = await processURL(summaryLength);
-                } else if (currentTab === 'pdf') {
-                    result = await processPDF(summaryLength);
-                } else if (currentTab === 'youtube') {
-                    result = await processYouTube(summaryLength);
-                }
-
-                console.log('Processing successful:', result);
-
-                // Update stats
-                updateStats(result);
-
-                // Preserve theme before redirect
-                const currentTheme = localStorage.getItem('theme');
-                const language = '{{ language }}';
-                console.log(`Preserving theme ${currentTheme} before redirect to results for ${language}`);
-                
-                // Ensure theme is properly saved before redirect
-                if (currentTheme) {
-                    localStorage.setItem('theme', currentTheme);
-                    console.log(`Theme ${currentTheme} saved for ${language} before redirect`);
-                } else {
-                    localStorage.setItem('theme', 'light');
-                    console.log(`Default theme 'light' saved for ${language} before redirect`);
-                }
-                
-                // Store summary in sessionStorage to avoid URL length limits
-                // URL params have ~2048 char limit, so use storage instead
-                const summaryData = {
+                // Summary goes through sessionStorage (URLs are too short for long summaries)
+                const title = result.title || 'Summary';
+                sessionStorage.setItem('lastSummary', JSON.stringify({
                     summary: result.summary,
-                    title: result.title || 'Summary',
-                    language: language,
+                    title: title,
+                    language: LANGUAGE,
                     original_length: result.original_length || 0,
                     summary_length: result.summary_length || 0,
                     compression_ratio: result.compression_ratio || 0,
-                    processing_time: result.processing_time || 0
-                };
-                sessionStorage.setItem('lastSummary', JSON.stringify(summaryData));
-                
-                // Redirect to results with minimal data (just title and language in URL)
-                const params = new URLSearchParams({
-                    title: result.title || 'Summary',
-                    language: language
-                });
-                window.location.href = `/result?${params.toString()}`;
-
+                    processing_time: result.processing_time ?? null
+                }));
+                window.location.href = `/result?${new URLSearchParams({ title, language: LANGUAGE })}`;
             } catch (error) {
-                console.error('Processing error:', error);
-                console.error('Error details:', {
-                    message: error.message,
-                    stack: error.stack,
-                    currentTab: currentTab,
-                    language: '{{ language }}',
-                    summaryLength: document.querySelector('input[name="summary-length"]:checked')?.value
-                });
                 alert(`Error: ${error.message}`);
             } finally {
-                // Hide loading
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = '<i class="fas fa-magic mr-2"></i>Generate Summary';
                 loadingModal.classList.add('hidden');
             }
         }
-
-        function validateInput() {
-            if (currentTab === 'text') {
-                const text = document.getElementById('text-input').value.trim();
-                if (!text) {
-                    alert('Please enter some text to summarize.');
-                    return false;
-                }
-                const words = text.split(/\s+/).length;
-                if (words > 1200) {
-                    alert('Text exceeds 1,200 words. Please shorten your text.');
-                    return false;
-                }
-            } else if (currentTab === 'url') {
-                const url = document.getElementById('url-input').value.trim();
-                if (!url) {
-                    alert('Please enter a URL.');
-                    return false;
-                }
-            } else if (currentTab === 'pdf') {
-                const file = document.getElementById('pdf-input').files[0];
-                if (!file) {
-                    alert('Please select a PDF file.');
-                    return false;
-                }
-            } else if (currentTab === 'youtube') {
-                const url = document.getElementById('youtube-input').value.trim();
-                if (!url) {
-                    alert('Please enter a YouTube URL.');
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        async function processText(summaryLength) {
-            const text = document.getElementById('text-input').value;
-            const response = await fetch('/api/summarize/text', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    text: text,
-                    language: '{{ language }}',
-                    summary_length: summaryLength
-                })
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.detail || `HTTP ${response.status}: ${response.statusText}`);
-            }
-            
-            const result = await response.json();
-            if (!result.success) throw new Error(result.detail || 'Unknown error occurred');
-            return result;
-        }
-
-        async function processURL(summaryLength) {
-            const url = document.getElementById('url-input').value;
-            const response = await fetch('/api/summarize/url', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    url: url,
-                    language: '{{ language }}',
-                    summary_length: summaryLength
-                })
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.detail || `HTTP ${response.status}: ${response.statusText}`);
-            }
-            
-            const result = await response.json();
-            if (!result.success) throw new Error(result.detail || 'Unknown error occurred');
-            return result;
-        }
-
-        async function processPDF(summaryLength) {
-            const file = document.getElementById('pdf-input').files[0];
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('language', '{{ language }}');
-            formData.append('summary_length', summaryLength);
-
-            const response = await fetch('/api/summarize/pdf', {
-                method: 'POST',
-                body: formData
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.detail || `HTTP ${response.status}: ${response.statusText}`);
-            }
-            
-            const result = await response.json();
-            if (!result.success) throw new Error(result.detail || 'Unknown error occurred');
-            return result;
-        }
-
-        async function processYouTube(summaryLength) {
-            const url = document.getElementById('youtube-input').value;
-            
-            // Basic URL validation
-            if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
-                throw new Error('Please enter a valid YouTube URL (youtube.com or youtu.be)');
-            }
-            
-            console.log(`Processing YouTube with language: {{ language }}, summary_length: ${summaryLength}`);
-            
-            const response = await fetch('/api/summarize/youtube', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    url: url,
-                    language: '{{ language }}',
-                    summary_length: summaryLength
-                })
-            });
-            
-            console.log(`YouTube API response status: ${response.status}`);
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                const errorMessage = errorData.detail || `HTTP ${response.status}: ${response.statusText}`;
-                
-                console.error(`YouTube API error: ${errorMessage}`);
-                
-                // Provide more helpful error messages
-                if (errorMessage.includes('captions/transcripts available') || 
-                    errorMessage.includes('no transcripts were found') || 
-                    errorMessage.includes('could not retrieve a transcript')) {
-                    throw new Error('This video doesn\'t have captions/transcripts available. Please try a different video that has captions enabled, or use the Text or URL input options instead.');
-                } else if (errorMessage.includes('unavailable or private')) {
-                    throw new Error('This video is unavailable or private. Please try a different video.');
-                } else if (errorMessage.includes('quota exceeded')) {
-                    throw new Error('YouTube API quota exceeded. Please try again later.');
-                } else if (errorMessage.includes('Invalid YouTube URL')) {
-                    throw new Error('Invalid YouTube URL. Please provide a valid YouTube video URL.');
-                } else {
-                    throw new Error(errorMessage);
-                }
-            }
-            
-            const result = await response.json();
-            console.log(`YouTube API result:`, result);
-            
-            if (!result.success) throw new Error(result.detail || 'Unknown error occurred');
-            return result;
-        }
-
-        function updateStats(result) {
-            processingStats.documents++;
-            processingStats.words += result.original_length || 0;
-            processingStats.totalTime += result.processing_time || 0;
-
-            document.getElementById('doc-count').textContent = processingStats.documents;
-            document.getElementById('word-count-total').textContent = processingStats.words.toLocaleString();
-            document.getElementById('avg-time').textContent = 
-                processingStats.documents > 0 ? 
-                `${(processingStats.totalTime / processingStats.documents).toFixed(1)}s` : '0s';
-        }
-
-        function toggleTheme() {
-            const body = document.getElementById('body');
-            const sunIcon = document.getElementById('sun-icon');
-            const moonIcon = document.getElementById('moon-icon');
-            
-            if (!body || !sunIcon || !moonIcon) {
-                console.error('Theme toggle elements not found');
-                return;
-            }
-            
-            // Toggle dark class on body
-            body.classList.toggle('dark');
-            
-            // Toggle background gradient
-            if (body.classList.contains('dark')) {
-                body.classList.remove('gradient-bg');
-                body.classList.add('gradient-bg-dark');
-                // Show sun icon (for switching to light mode)
-                sunIcon.classList.remove('hidden');
-                moonIcon.classList.add('hidden');
-                // Store preference
-                localStorage.setItem('theme', 'dark');
-                console.log('Switched to dark mode');
-            } else {
-                body.classList.remove('gradient-bg-dark');
-                body.classList.add('gradient-bg');
-                // Show moon icon (for switching to dark mode)
-                sunIcon.classList.add('hidden');
-                moonIcon.classList.remove('hidden');
-                // Store preference
-                localStorage.setItem('theme', 'light');
-                console.log('Switched to light mode');
-            }
-        }
-
-        // Initialize theme on page load
-        function initializeTheme() {
-            const savedTheme = localStorage.getItem('theme');
-            const body = document.getElementById('body');
-            const sunIcon = document.getElementById('sun-icon');
-            const moonIcon = document.getElementById('moon-icon');
-            const language = '{{ language }}';
-            
-            console.log(`Initializing theme for ${language}, saved theme: ${savedTheme}`);
-            
-            if (!body || !sunIcon || !moonIcon) {
-                console.error('Theme elements not found during initialization');
-                return;
-            }
-            
-            // Force remove any existing theme classes first
-            body.classList.remove('dark', 'gradient-bg', 'gradient-bg-dark');
-            
-            if (savedTheme === 'dark') {
-                body.classList.add('dark');
-                body.classList.remove('gradient-bg');
-                body.classList.add('gradient-bg-dark');
-                sunIcon.classList.remove('hidden');
-                moonIcon.classList.add('hidden');
-                console.log(`Initialized dark mode for ${language}`);
-            } else {
-                body.classList.remove('dark');
-                body.classList.remove('gradient-bg-dark');
-                body.classList.add('gradient-bg');
-                sunIcon.classList.add('hidden');
-                moonIcon.classList.remove('hidden');
-                console.log(`Initialized light mode for ${language}`);
-            }
-        }
-        
-        // Theme enforcement function - less aggressive
-        function enforceTheme() {
-            const savedTheme = localStorage.getItem('theme');
-            const isDark = document.body.classList.contains('dark');
-            const language = '{{ language }}';
-            
-            // Only log if there's a mismatch to reduce console spam
-            if ((savedTheme === 'dark' && !isDark) || (savedTheme === 'light' && isDark)) {
-                console.log(`Theme enforcement check - Language: ${language}, Saved: ${savedTheme}, Current: ${isDark ? 'dark' : 'light'}`);
-            }
-            
-            // Only apply theme if there's a clear mismatch
-            if (savedTheme === 'dark' && !isDark) {
-                console.log(`Enforcing dark theme for ${language}`);
-                document.body.classList.add('dark');
-                document.body.classList.remove('gradient-bg');
-                document.body.classList.add('gradient-bg-dark');
-                
-                // Update theme toggle icons
-                const sunIcon = document.getElementById('sun-icon');
-                const moonIcon = document.getElementById('moon-icon');
-                if (sunIcon && moonIcon) {
-                    sunIcon.classList.remove('hidden');
-                    moonIcon.classList.add('hidden');
-                }
-            } else if (savedTheme === 'light' && isDark) {
-                console.log(`Enforcing light theme for ${language}`);
-                document.body.classList.remove('dark');
-                document.body.classList.remove('gradient-bg-dark');
-                document.body.classList.add('gradient-bg');
-                
-                // Update theme toggle icons
-                const sunIcon = document.getElementById('sun-icon');
-                const moonIcon = document.getElementById('moon-icon');
-                if (sunIcon && moonIcon) {
-                    sunIcon.classList.add('hidden');
-                    moonIcon.classList.remove('hidden');
-                }
-            } else if (!savedTheme) {
-                // Default to light theme if no preference is saved
-                console.log(`No theme preference found for ${language}, defaulting to light theme`);
-                localStorage.setItem('theme', 'light');
-                document.body.classList.remove('dark');
-                document.body.classList.remove('gradient-bg-dark');
-                document.body.classList.add('gradient-bg');
-                
-                // Update theme toggle icons
-                const sunIcon = document.getElementById('sun-icon');
-                const moonIcon = document.getElementById('moon-icon');
-                if (sunIcon && moonIcon) {
-                    sunIcon.classList.add('hidden');
-                    moonIcon.classList.remove('hidden');
-                }
-            }
-        }
     </script>
 </body>
 </html>
-

@@ -225,6 +225,13 @@ pip install -r requirements.txt
 python main.py
 ```
 
+### Running Tests
+```bash
+pip install pytest "httpx<0.28"
+python -m pytest tests -q
+```
+Tests stub out torch/transformers when they are not installed, so they run without downloading the T5 model.
+
 ### Code Structure
 - **Modular Design**: Clear separation of concerns
 - **Type Hints**: Full type annotation for better code quality
